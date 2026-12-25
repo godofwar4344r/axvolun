@@ -691,8 +691,15 @@ function trackRow(track,action,verb,extra,extraLabel,opts={}){
     dl.onclick=e=>{e.stopPropagation();if(window.downloadTrackMp3)window.downloadTrackMp3(track,dl)};
     row.append(dl);
   }
-  const button=document.createElement('button');button.type='button';button.className='row-action';
-  button.textContent=extraLabel==='Remove'?'×':'+';button.title=extraLabel;button.setAttribute('aria-label',extraLabel+' '+cleanTitle(track.title));button.onclick=extra;row.append(button);return row;
+  const button=document.createElement('button');button.type='button';button.className='row-action'+(extraLabel==='Remove'?' row-remove':'');
+  button.textContent=extraLabel==='Remove'?'×':'+';button.title=extraLabel;button.setAttribute('aria-label',extraLabel+' '+cleanTitle(track.title));button.onclick=extra;row.append(button);
+  if(typeof opts.onRemove==='function'){
+    const rm=document.createElement('button');rm.type='button';rm.className='row-action row-remove';
+    rm.textContent='×';rm.title=opts.removeLabel||'Remove';rm.setAttribute('aria-label',(opts.removeLabel||'Remove')+' '+cleanTitle(track.title));
+    rm.onclick=e=>{e.stopPropagation();opts.onRemove()};
+    row.append(rm);
+  }
+  return row;
 }
 $('queueToggle').onclick=()=>{renderQueue();if(window.showMusicView)window.showMusicView('queue');else{$('queuePanel').hidden=!$('queuePanel').hidden}};
 $('clearQueue').onclick=()=>{++loadToken;stopMedia();queue=[];baseQueue=[];index=-1;mode='audio';$('cover').hidden=true;$('note').hidden=false;$('title').textContent='Pick a song';$('subtitle').textContent='Choose music to begin';document.documentElement.style.setProperty('--qm-acc','32,62,112');setAmbientArt('');renderQueue();showToast('Queue cleared')};
@@ -755,7 +762,13 @@ function renderSearchResults(tracks,isTop=false){
     $('goToLinkBtn').hidden=false;return;
   }
   status(isTop?'Popular right now — click any song to play.':tracks.length+' songs found — click to play.');
-  tracks.forEach((t,i)=>$('results').append(trackRow(t,()=>setQueueAndPlay(tracks,i),'Play',()=>add(t,false),'Add to queue',{rank:isTop?i+1:0,dur:t.seconds,isCurrent:queue[index]?.videoId===t.videoId})));
+  tracks.forEach((t,i)=>$('results').append(trackRow(t,()=>setQueueAndPlay(tracks,i),'Play',()=>add(t,false),'Add to queue',{
+    rank:isTop?i+1:0,
+    dur:t.seconds,
+    isCurrent:queue[index]?.videoId===t.videoId,
+    removeLabel:'Remove from results',
+    onRemove:()=>{const next=tracks.filter((_,idx)=>idx!==i);renderSearchResults(next,isTop);showToast('Removed from results')}
+  })));
 }
 async function runSearch(q){
   const v=++searchVersion;

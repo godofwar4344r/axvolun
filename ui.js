@@ -230,12 +230,27 @@ loadTrack=async function(i){
   syncNow();
 };
 function renderRecent(){
-  $('recentActions').replaceChildren(makeHeadActions(recentSongs));
+  const actions=makeHeadActions(recentSongs);
+  if(recentSongs.length){
+    const clr=document.createElement('button');clr.type='button';clr.className='text-button clear-recent-btn';clr.textContent='Clear';
+    clr.title='Clear recently played';
+    clr.onclick=()=>{recentSongs=[];writeSaved('aureon-recent',recentSongs);renderRecent();showToast('Cleared recently played')};
+    actions.append(clr);
+  }
+  $('recentActions').replaceChildren(actions);
   const root=$('recentList');root.replaceChildren();
   if(!recentSongs.length){const p=document.createElement('p');p.className='empty';p.textContent='Your listening history will appear here.';root.append(p);return}
   recentSongs.slice(0,6).forEach((t,i)=>root.append(trackRow(t,()=>playSelection(recentSongs,i),'Play',()=>{
     queueNext(t);
-  },'Add to queue',{dur:t.seconds,isCurrent:trackKey(t)===trackKey(queue[index])})));
+  },'Add to queue',{
+    dur:t.seconds,
+    isCurrent:trackKey(t)===trackKey(queue[index]),
+    removeLabel:'Remove from recently played',
+    onRemove:()=>{
+      recentSongs.splice(i,1);writeSaved('aureon-recent',recentSongs);renderRecent();
+      showToast('Removed '+cleanTitle(t.title));
+    }
+  })));
 }
 
 /* Swipeable Cover Card Stack (±70px Next / Prev) */
