@@ -211,7 +211,7 @@ function syncNow(){
   const upcoming=queue.map((t,i)=>({t,i})).filter(x=>x.i>index).slice(0,3);
   if(!upcoming.length){const p=document.createElement('p');p.className='empty';p.textContent=queue.length>1&&repeat===1?'Loops back to start.':'Your queue is empty.';next.append(p)}
   else upcoming.forEach(({t,i})=>{
-    const row=trackRow(t,()=>loadTrack(i),'Play',()=>{queue.push({...t});renderQueue()},'Add to queue',{dur:t.seconds,hideDl:true});
+    const row=trackRow(t,()=>loadTrack(i),'Play',()=>{queue.splice(i,1);const bi=baseQueue.findIndex(x=>trackKey(x)===trackKey(t));if(bi>=0)baseQueue.splice(bi,1);if(i<index)index--;renderQueue();showToast('Removed from queue')},'Remove',{dur:t.seconds,hideDl:true});
     next.append(row);
   });
 }
@@ -234,7 +234,7 @@ function renderRecent(){
   const root=$('recentList');root.replaceChildren();
   if(!recentSongs.length){const p=document.createElement('p');p.className='empty';p.textContent='Your listening history will appear here.';root.append(p);return}
   recentSongs.slice(0,6).forEach((t,i)=>root.append(trackRow(t,()=>playSelection(recentSongs,i),'Play',()=>{
-    queue.push({...t});baseQueue.push({...t});renderQueue();showToast('Added to queue');
+    queueNext(t);
   },'Add to queue',{dur:t.seconds,isCurrent:trackKey(t)===trackKey(queue[index])})));
 }
 

@@ -83,11 +83,11 @@ $('files').onchange=async()=>{
 };
 const originalLoadTrack=loadTrack;
 const originalStopMedia=stopMedia;
-stopMedia=function(){
+stopMedia=function(...args){
   $('spotifyEmbed').replaceChildren();$('spotifyEmbed').hidden=true;$('art').hidden=false;
   if($('artStack'))$('artStack').hidden=false;
   $('play').disabled=false;$('volume').disabled=false;$('mute').disabled=false;$('seek').disabled=false;
-  return originalStopMedia();
+  return originalStopMedia(...args);
 };
 loadTrack=async function(i){
   const track=queue[i];if(!track)return;
