@@ -1,10 +1,10 @@
 {
   "app": "axvolun",
-  "version": "1.0.0",
-  "title": "axvolun 1.0.0",
-  "notes": "Initial axvolun release: music player with zero-key search and 320 kbps MP3 download, Fliqlo-style black flip clock screensaver with side songs, relaxing endless Glide game, and live update alerts.",
-  "windowsUrl": "https://axvolun.vercel.app/#download-windows",
-  "androidUrl": "https://axvolun.vercel.app/#download-android",
+  "version": "1.0.1",
+  "title": "axvolun 1.0.1",
+  "notes": "Direct audio stream fallback so blocked YouTube tracks (like Kanye West & Billy Joel) play without skipping on Windows, smart same-song alternate fallback on Web/Android, full native Android mobile layout & portrait/landscape flip clock screensaver, Play/Pause spring animation, queue & remove controls, and non-overlapping toasts.",
+  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.1.exe",
+  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.1.apk",
   "minVersion": "1.0.0",
-  "updatedAt": "2026-12-23"
+  "updatedAt": "2026-12-25"
 }

@@ -9,6 +9,7 @@
   let lastH = '';
   let lastM = '';
   let lastAmp = '';
+  let lastSideKey = '';
 
   try {
     use24h = localStorage.getItem('axvolun-ss-24h') === '1';
@@ -95,15 +96,25 @@
     renderSideSongs();
   }
 
-  function renderSideSongs() {
+  function renderSideSongs(force = false) {
     const list = $('ssSongList');
     if (!list) return;
-    list.replaceChildren();
     document.querySelectorAll('#screensaver [data-sstar]').forEach(b => b.classList.toggle('active', b.dataset.sstar === sideTab));
     let items = [];
     if (sideTab === 'queue') items = typeof queue !== 'undefined' ? queue : [];
     else if (sideTab === 'liked') items = typeof likedSongs !== 'undefined' ? likedSongs : [];
     else if (sideTab === 'recent') items = typeof recentSongs !== 'undefined' ? recentSongs : [];
+
+    const cur = typeof queue !== 'undefined' && typeof index !== 'undefined' ? queue[index] : null;
+    const curKey = cur ? trackKey(cur) : '';
+    const isPlaying = typeof playing !== 'undefined' && playing;
+    const sideKey = sideTab + '|' + curKey + '|' + items.slice(0, 40).map(trackKey).join(',');
+    if (!force && sideKey === lastSideKey) {
+      list.querySelectorAll('.eq-bars').forEach(eq => eq.classList.toggle('is-paused', !isPlaying));
+      return;
+    }
+    lastSideKey = sideKey;
+    list.replaceChildren();
 
     if (!items.length) {
       const p = document.createElement('p');
@@ -113,9 +124,8 @@
       list.append(p);
       return;
     }
-    const cur = typeof queue !== 'undefined' && typeof index !== 'undefined' ? queue[index] : null;
     items.slice(0, 40).forEach((t, i) => {
-      const isCur = cur && trackKey(cur) === trackKey(t);
+      const isCur = cur && curKey === trackKey(t);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ss-song' + (isCur ? ' is-current' : '');
@@ -140,7 +150,7 @@
       btn.append(copy);
       if (isCur) {
         const eq = document.createElement('span');
-        eq.className = 'eq-bars' + (playing ? '' : ' is-paused');
+        eq.className = 'eq-bars' + (isPlaying ? '' : ' is-paused');
         eq.innerHTML = '<i></i><i></i><i></i>';
         btn.append(eq);
       } else if (t.seconds > 0) {
@@ -203,8 +213,23 @@
     $('ssPlay').innerHTML = icon('play');
     $('ssNext').innerHTML = icon('next');
     $('ssPrev').onclick = () => { prevTrack(); syncPlayer(); };
-    $('ssPlay').onclick = () => { playing ? pause() : start(); syncPlayer(); };
+    $('ssPlay').onclick = () => {
+      if (typeof togglePlayPause === 'function') togglePlayPause();
+      else playing ? pause() : start();
+      syncPlayer();
+    };
     $('ssNext').onclick = () => { move(1); syncPlayer(); };
+    const ssBar = el.querySelector('.ss-bar');
+    if (ssBar) {
+      ssBar.onclick = e => {
+        const d = typeof duration === 'function' ? (duration() || 0) : 0;
+        if (d <= 0) return;
+        const r = ssBar.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        if (typeof seekTo === 'function') seekTo(d * frac);
+        syncPlayer();
+      };
+    }
     $('ssExit').onclick = closeScreensaver;
     $('ssFull').onclick = () => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -227,7 +252,7 @@
       if (window.showMusicView) window.showMusicView('glide');
     };
     document.querySelectorAll('#screensaver [data-sstar]').forEach(b => {
-      b.onclick = () => { sideTab = b.dataset.sstar; renderSideSongs(); };
+      b.onclick = () => { sideTab = b.dataset.sstar; renderSideSongs(true); };
     });
     el.addEventListener('pointermove', resetIdle);
     el.addEventListener('pointerdown', resetIdle);

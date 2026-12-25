@@ -257,7 +257,7 @@ function renderRecent(){
 let swipeStart=null,swipeDx=0;
 const artStack=$('artStack'),artFront=$('art');
 artStack.addEventListener('pointerdown',e=>{
-  if(index<0||e.button!==0||videoVisible)return;
+  if(index<0||(e.pointerType!=='touch'&&e.button!==0)||videoVisible)return;
   swipeStart=e.clientX;swipeDx=0;artFront.classList.add('is-dragging');
   try{artStack.setPointerCapture(e.pointerId)}catch{}
 });
@@ -383,10 +383,56 @@ $('featureSave').onclick=()=>{savedFeature=!savedFeature;writeSaved('aureon-feat
 $('searchForm').addEventListener('submit',()=>{const v=$('query').value.trim();if(!parseMusicLink(v)||parseMusicLink(v).service!=='spotify')showMusicView('search')},true);
 $('nowQueue').onclick=()=>{renderQueue();showMusicView('queue')};
 $('showNow').onclick=()=>{
-  if(matchMedia('(max-width:850px)').matches)document.querySelector('.app-layout').classList.toggle('show-now');
-  else $('art').scrollIntoView({block:'nearest'});
+  if(matchMedia('(max-width:850px)').matches){
+    const layout=document.querySelector('.app-layout');
+    const opening=layout.classList.toggle('show-now');
+    if(opening){const ni=document.querySelector('.now-inner');if(ni)ni.scrollTop=0}
+    if(window.positionInlineVideo)requestAnimationFrame(()=>window.positionInlineVideo());
+  }else $('art').scrollIntoView({block:'nearest'});
 };
-$('closeNow').onclick=()=>document.querySelector('.app-layout').classList.remove('show-now');
+$('closeNow').onclick=()=>{document.querySelector('.app-layout').classList.remove('show-now');if(window.positionInlineVideo)window.positionInlineVideo()};
+
+/* Mobile Android-style icons, bottom nav & full-screen Now Playing sheet controls */
+const mobIcons={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>',
+  library:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v14M9 5v14M14 6l6 13"/></svg>',
+  glide:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 18 6-9 4 5 3-4 5 8z"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11.8 5.5M14 11a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>'
+};
+if($('mnHome'))$('mnHome').innerHTML=mobIcons.home;
+if($('mnSearch'))$('mnSearch').innerHTML=mobIcons.search;
+if($('mnLibrary'))$('mnLibrary').innerHTML=mobIcons.library;
+if($('mnGlide'))$('mnGlide').innerHTML=mobIcons.glide;
+if($('mnClock'))$('mnClock').innerHTML=icon('clock');
+if($('mobClockBtn'))$('mobClockBtn').innerHTML=icon('clock');
+if($('mobQueueBtn'))$('mobQueueBtn').innerHTML=icon('queue');
+if($('mobLinkBtn'))$('mobLinkBtn').innerHTML=mobIcons.link;
+if($('mobShuffle'))$('mobShuffle').innerHTML=icon('shuffle');
+if($('mobPrev'))$('mobPrev').innerHTML=icon('prev');
+if($('mobPlay'))$('mobPlay').innerHTML=icon('play');
+if($('mobNext'))$('mobNext').innerHTML=icon('next');
+if($('mobRepeatIcon'))$('mobRepeatIcon').innerHTML=icon('repeat');
+if(window.syncShuffleUi)window.syncShuffleUi();
+if(window.syncRepeatUi)window.syncRepeatUi();
+if($('mobClockBtn'))$('mobClockBtn').onclick=()=>window.openAxvolunScreensaver?.(false);
+if($('mnClockBtn'))$('mnClockBtn').onclick=()=>window.openAxvolunScreensaver?.(false);
+if($('mobOpenClock'))$('mobOpenClock').onclick=()=>{document.querySelector('.app-layout').classList.remove('show-now');window.openAxvolunScreensaver?.(false)};
+if($('mobQueueBtn'))$('mobQueueBtn').onclick=()=>{renderQueue();showMusicView('queue')};
+if($('mobOpenQueue'))$('mobOpenQueue').onclick=()=>{document.querySelector('.app-layout').classList.remove('show-now');renderQueue();showMusicView('queue')};
+if($('mobLinkBtn'))$('mobLinkBtn').onclick=()=>showMusicView('link');
+if($('mobTimerBtn'))$('mobTimerBtn').onclick=e=>{e.stopPropagation();if(window.toggleTimerMenu)window.toggleTimerMenu($('mobTimerBtn'))};
+if($('mobPlay'))$('mobPlay').onclick=togglePlayPause;
+if($('mobPrev'))$('mobPrev').onclick=prevTrack;
+if($('mobNext'))$('mobNext').onclick=()=>move(1);
+if($('mobShuffle'))$('mobShuffle').onclick=()=>$('shuffle').click();
+if($('mobRepeat'))$('mobRepeat').onclick=()=>$('repeat').click();
+if($('mobSeek')){
+  $('mobSeek').oninput=()=>{seekPreviewSec=duration()*+$('mobSeek').value/100;updateProgress()};
+  const cSeek=()=>{if(seekPreviewSec!==null){seekTo(seekPreviewSec);seekPreviewSec=null;updateProgress()}};
+  $('mobSeek').onchange=cSeek;$('mobSeek').onpointerup=cSeek;$('mobSeek').onkeyup=cSeek;
+  $('mobSeek').onblur=()=>{seekPreviewSec=null};
+}
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('query').focus();$('query').select();return}
   if(e.key==='Escape'){$('timerMenu').hidden=true;$('sleep').setAttribute('aria-expanded','false');document.querySelector('.app-layout').classList.remove('show-now');return}
@@ -397,7 +443,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Remote / Local Update Alert Checker */
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.0.1';
 const UPDATE_URL_KEY='axvolun-update-url';
 const DISMISS_VER_KEY='axvolun-dismissed-version';
 const DEFAULT_UPDATE_URL='https://axvolun.vercel.app/version.json';
@@ -470,12 +516,14 @@ async function checkCapabilities(){
     const r=await fetch(downloadServerBase()+'/api/system/capabilities',{cache:'no-store'});
     if(!r.ok)throw Error();
     const c=await r.json();
-    el.textContent=(c.ytDlp?'yt-dlp ✓':'yt-dlp missing')+' · '+(c.ffmpeg?'FFmpeg ✓':'FFmpeg missing')+(c.mp3Ready?' · 320 kbps MP3 export ready':' · Run: winget install yt-dlp.yt-dlp Gyan.FFmpeg');
+    if(window.setLocalStreamReady)window.setLocalStreamReady(!!(c.streamReady||c.ytDlp));
+    el.textContent=(c.ytDlp?'yt-dlp ✓':'yt-dlp missing')+' · '+(c.ffmpeg?'FFmpeg ✓':'FFmpeg missing')+(c.streamReady?' · Direct stream ready':'')+(c.mp3Ready?' · 320 kbps MP3 export ready':' · Run: winget install yt-dlp.yt-dlp Gyan.FFmpeg');
   }catch{
-    el.textContent='Web / Mobile mode · Local & direct audio downloads work directly. Connect an axvolun Windows PC server for YouTube MP3 conversion.';
+    if(window.setLocalStreamReady)window.setLocalStreamReady(false);
+    el.textContent='Web / Mobile mode · Local & direct audio downloads work directly. Connect an axvolun Windows PC server for YouTube MP3 conversion & blocked-song streaming.';
   }
 }
-setTimeout(checkCapabilities,600);
+checkCapabilities();
 
 /* Register PWA service worker on HTTPS / localhost (skipped in file://, Capacitor native, or iframe tests) */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.()&&window.top===window){

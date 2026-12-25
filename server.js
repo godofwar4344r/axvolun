@@ -2,6 +2,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
+const https=require('node:https');
 const {spawn}=require('node:child_process');
 const files={
   '/':['index.html','text/html; charset=utf-8'],
@@ -89,6 +90,8 @@ function corsHeaders(req){
   return {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 }
 const searchCache=new Map(),searchPending=new Map();
+const streamCache=new Map(),streamPending=new Map();
+const STREAM_TTL_MS=2*60*60*1000;
 const DEFAULT_TOP_QUERY='top hindi punjabi lofi songs official audio';
 function normalizeQuery(q){return String(q||'').replace(/\s+/g,' ').trim().slice(0,150)}
 function parseDurationStr(str){
@@ -190,6 +193,102 @@ async function handleSuggest(req,res,url){
 async function runFastSearch(term){
   try{return await runYouTubeMusicSearch(term)}
   catch{try{return await runInnerTubeSearch(term)}catch{return await runYtSearch(term)}}
+}
+function runYtDlpStreamInfo(id,useNodeRuntime=true){
+  return new Promise((resolve,reject)=>{
+    const args=['--ignore-config','--no-playlist','--no-warnings'];
+    if(useNodeRuntime)args.push('--js-runtimes','node');
+    args.push('-f','bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio','-J','--','https://www.youtube.com/watch?v='+id);
+    const proc=spawn(YTDLP_BIN,args,{stdio:['ignore','pipe','pipe'],windowsHide:true});
+    let out='',err='';
+    const timeout=setTimeout(()=>{proc.kill();reject(Error('Audio stream lookup timed out.'))},35000);
+    proc.stdout.on('data',c=>{if(out.length<12*1024*1024)out+=c});
+    proc.stderr.on('data',c=>{if(err.length<8192)err+=c});
+    proc.on('error',()=>{clearTimeout(timeout);reject(Error('yt-dlp is not available.'))});
+    proc.on('close',code=>{
+      clearTimeout(timeout);
+      if(code!==0||!out.trim()){reject(Error(err.trim().slice(0,220)||'Could not resolve audio stream.'));return}
+      try{
+        const j=JSON.parse(out);
+        if(!j.url)throw Error('No stream URL returned.');
+        const u=new URL(j.url);
+        if(u.protocol!=='https:'||!u.hostname.endsWith('.googlevideo.com'))throw Error('Unexpected stream host.');
+        const mime=j.ext==='webm'?'audio/webm':j.ext==='ogg'?'audio/ogg':j.ext==='opus'?'audio/ogg':'audio/mp4';
+        resolve({url:j.url,headers:j.http_headers||{},mime,duration:Number(j.duration)||0,at:Date.now()});
+      }catch(e){reject(e)}
+    });
+  });
+}
+async function resolveAudioStream(id,forceRefresh=false){
+  const cached=streamCache.get(id);
+  if(!forceRefresh&&cached&&Date.now()-cached.at<STREAM_TTL_MS)return cached;
+  let pending=!forceRefresh?streamPending.get(id):null;
+  if(!pending){
+    pending=(async()=>{
+      try{return await runYtDlpStreamInfo(id,true)}
+      catch{return await runYtDlpStreamInfo(id,false)}
+    })().finally(()=>{if(streamPending.get(id)===pending)streamPending.delete(id)});
+    streamPending.set(id,pending);
+  }
+  const info=await pending;
+  if(streamCache.size>60)streamCache.delete(streamCache.keys().next().value);
+  streamCache.set(id,info);
+  return info;
+}
+function proxyStreamUrl(req,res,info,retried,id){
+  const headers={};
+  for(const [k,v] of Object.entries(info.headers||{})){
+    if(v&&!/^(host|connection|content-length)$/i.test(k))headers[k]=String(v);
+  }
+  if(req.headers.range)headers.Range=req.headers.range;
+  const upReq=https.request(info.url,{method:req.method==='HEAD'?'HEAD':'GET',headers,timeout:15000},upRes=>{
+    const status=upRes.statusCode||502;
+    if((status===403||status===410)&&!retried){
+      upRes.resume();
+      streamCache.delete(id);
+      resolveAudioStream(id,true).then(fresh=>proxyStreamUrl(req,res,fresh,true,id)).catch(err=>{
+        if(!res.headersSent){res.writeHead(502,{...corsHeaders(req),'Content-Type':'text/plain'});res.end(err.message)}
+      });
+      return;
+    }
+    const outHdrs={...corsHeaders(req),'Accept-Ranges':'bytes','Cache-Control':'no-store','Content-Type':upRes.headers['content-type']||info.mime||'audio/mp4'};
+    if(upRes.headers['content-length'])outHdrs['Content-Length']=upRes.headers['content-length'];
+    if(upRes.headers['content-range'])outHdrs['Content-Range']=upRes.headers['content-range'];
+    res.writeHead(status,outHdrs);
+    if(req.method==='HEAD'){upRes.resume();res.end();return}
+    upRes.pipe(res);
+    upRes.on('error',()=>{try{res.end()}catch{}});
+  });
+  upReq.on('timeout',()=>{upReq.destroy(Error('Upstream stream timeout'))});
+  upReq.on('error',err=>{
+    if(!res.headersSent){res.writeHead(502,{...corsHeaders(req),'Content-Type':'text/plain'});res.end(err.message||'Stream error')}
+  });
+  req.on('close',()=>{if(!res.writableEnded)upReq.destroy()});
+  upReq.end();
+}
+async function handleStream(req,res,url){
+  const id=url.searchParams.get('id')||'';
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id)){res.writeHead(400,corsHeaders(req));res.end('Invalid video ID.');return}
+  try{
+    const info=await resolveAudioStream(id,false);
+    proxyStreamUrl(req,res,info,false,id);
+  }catch(err){
+    if(!res.headersSent){res.writeHead(502,{...corsHeaders(req),'Content-Type':'text/plain; charset=utf-8'});res.end(err.message||'Direct audio stream unavailable.')}
+  }
+}
+async function handleAlt(req,res,url){
+  const rawId=url.searchParams.get('id')||'';
+  const q=normalizeQuery(url.searchParams.get('q'));
+  const excludeSet=new Set((url.searchParams.get('exclude')||'').split(',').concat(rawId).filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x)));
+  if(!q){res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json'});res.end('{"results":[]}');return}
+  try{
+    const list=await runInnerTubeSearch(q+' lyrics audio');
+    const results=list.filter(r=>!excludeSet.has(r.id)&&r.seconds>0&&r.seconds<=720).slice(0,5);
+    res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+    res.end(JSON.stringify({results}));
+  }catch{
+    res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json'});res.end('{"results":[]}');
+  }
 }
 function runYtSearch(term){
   return new Promise((resolve,reject)=>{
@@ -322,7 +421,7 @@ function createAppServer(){
     (async()=>{
       const [ytDlp,ffmpeg]=await Promise.all([checkBin(YTDLP_BIN),checkFfmpeg(FFMPEG_BIN)]);
       res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
-      res.end(JSON.stringify({platform:process.platform,ytDlp,ffmpeg,mp3Ready:ytDlp&&ffmpeg,lanMode:bindHost==='0.0.0.0',version:'1.0.0'}));
+      res.end(JSON.stringify({platform:process.platform,ytDlp,ffmpeg,streamReady:ytDlp,mp3Ready:ytDlp&&ffmpeg,lanMode:bindHost==='0.0.0.0',version:'1.0.1'}));
     })();return;
   }
   if(req.method==='GET'&&url.pathname==='/spotify-oembed'){
@@ -342,6 +441,8 @@ function createAppServer(){
   }
   if(req.method==='GET'&&url.pathname==='/api/music/search'){handleSearch(req,res,url);return}
   if(req.method==='GET'&&url.pathname==='/api/music/suggest'){handleSuggest(req,res,url);return}
+  if(req.method==='GET'&&url.pathname==='/api/music/alt'){handleAlt(req,res,url);return}
+  if((req.method==='GET'||req.method==='HEAD')&&url.pathname==='/api/music/stream'){handleStream(req,res,url);return}
   if(req.method==='GET'&&url.pathname==='/api/music/thumb'){handleThumb(req,res,url);return}
   if(req.method==='POST'&&url.pathname==='/convert'){convertAudio(req,res);return}
   if(req.method==='POST'&&url.pathname==='/youtube-mp3'){youtubeMp3(req,res);return}
