@@ -95,6 +95,82 @@ function cleanTitle(raw){
 }
 window.cleanTitle=cleanTitle;
 
+const VERSION_MODS=['remix','cover','orchestral','slowed','slow','reverb','sped up','speed up','nightcore','8d','mashup','drill','stutter','metal','bootleg','flip','karaoke','instrumental','acoustic','live','lofi','lo-fi','tribute','parody','reaction','tutorial',"but it's",'but its','extended','edit','version','raw'];
+function normMatchText(s){
+  return String(s||'').toLowerCase().replace(/[()[\]{}•·—–\-:|,/&+.'’"`?!]/g,' ').replace(/\s+/g,' ').trim();
+}
+function matchWords(s){
+  const stop=new Set(['the','a','an','of','to','in','on','at','for','by','with','from','feat','ft','official','audio','video','music','lyrics','lyric','hd','4k','song']);
+  return normMatchText(s).split(' ').filter(w=>w.length>1&&!stop.has(w));
+}
+function hasMod(text,mod){
+  const re=new RegExp('(?:^|\\s)'+mod.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:\\s|$)','i');
+  return re.test(normMatchText(text));
+}
+function scoreTrackMatch(cand,target){
+  const cTitle=cleanTitle(cand.title||'');
+  const cArtist=String(cand.artist||cand.channel||'');
+  const tTitle=cleanTitle(target.origTitle||target.title||'');
+  const tArtist=String(target.origArtist||target.artist||'').split(/[·•]/)[0].trim();
+  const tDur=Number(target.origSeconds||target.seconds||0);
+  const cDur=Number(cand.seconds||0);
+  let score=0;
+  // Title overlap & exact bonus
+  const tw=matchWords(tTitle),cw=new Set(matchWords(cTitle));
+  if(tw.length){
+    const hit=tw.filter(w=>cw.has(w)).length;
+    score+=(hit/tw.length)*48;
+    if(hit===0)score-=50;
+  }
+  const nt=normMatchText(tTitle),nc=normMatchText(cTitle);
+  if(nt&&nc===nt)score+=38;
+  else if(nt&&nc.startsWith(nt+' '))score+=22;
+  else if(nt&&nc.includes(nt))score+=12;
+  // Artist match (primary artist before comma)
+  const primaryArtist=tArtist.split(/[,&]|feat\.?/i)[0].trim();
+  const paNorm=normMatchText(primaryArtist);
+  const cMeta=normMatchText(cArtist+' '+cTitle);
+  if(paNorm&&paNorm!=='spotify'&&paNorm!=='youtube'&&paNorm!=='audio'){
+    if(normMatchText(cArtist).includes(paNorm))score+=36;
+    else if(cMeta.includes(paNorm))score+=18;
+    else score-=24;
+  }
+  // Duration match kills remixes, loops, snippets, slowed edits
+  if(tDur>0&&cDur>0){
+    const diff=Math.abs(cDur-tDur);
+    if(diff<=3)score+=36;
+    else if(diff<=8)score+=22;
+    else if(diff<=18)score+=8;
+    else if(diff>60)score-=78;
+    else if(diff>30)score-=38;
+  }else if(cDur>600){
+    score-=40;
+  }
+  // Strict anti-remix / anti-cover / anti-slowed guard (unless the target itself asks for it!)
+  for(const mod of VERSION_MODS){
+    const want=hasMod(tTitle,mod);
+    const got=hasMod(cTitle,mod)||hasMod(cArtist,mod);
+    if(!want&&got){
+      score-=mod==='version'?18:mod==='raw'?15:68;
+    }else if(want&&got){
+      score+=22;
+    }
+  }
+  // Slight bonus for official square YouTube Music album tracks
+  if(cand.isSquare)score+=10;
+  return score;
+}
+function sortTrackMatches(cands,target){
+  return [...(cands||[])].map(c=>({c,s:scoreTrackMatch(c,target)})).sort((a,b)=>b.s-a.s);
+}
+function pickBestTrackMatch(cands,target){
+  const ranked=sortTrackMatches(cands,target);
+  return ranked.length?ranked[0].c:null;
+}
+window.scoreTrackMatch=scoreTrackMatch;
+window.sortTrackMatches=sortTrackMatches;
+window.pickBestTrackMatch=pickBestTrackMatch;
+
 function shuffleArray(list){
   const a=[...list];
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
@@ -468,17 +544,19 @@ async function tryAltOrSkip(track,token){
   if(!origId){setLoading(false);setPlaying(false);return}
   let tried=triedAltMap.get(origId);
   if(!tried){tried=new Set([origId]);triedAltMap.set(origId,tried)}
-  if(tried.size<3){
+  if(tried.size<5){
     setLoading(true);
     $('subtitle').textContent='Finding playable source…';
     try{
-      const artistHint=(track.artist||'').split('·')[0].trim();
-      const q=(cleanTitle(track.title)+' '+artistHint).trim();
+      const artistHint=(track.origArtist||track.artist||'').split(/[·•]/)[0].trim();
+      const q=(cleanTitle(track.origTitle||track.title)+' '+(artistHint==='Spotify'?'':artistHint)).trim();
       const res=await fetch(apiBaseUrl()+'/api/music/alt?'+new URLSearchParams({id:origId,q,exclude:[...tried].join(',')}));
       if(token!==loadToken)return;
       if(res.ok){
         const data=await res.json();
-        const next=(data.results||[]).find(r=>isValidYtId(r.id)&&!tried.has(r.id));
+        const pool=(data.results||[]).filter(r=>isValidYtId(r.id)&&!tried.has(r.id));
+        const ranked=sortTrackMatches(pool,track).filter(x=>x.s>=12);
+        const next=ranked.length?ranked[0].c:null;
         if(next){
           tried.add(next.id);
           activeYtId=next.id;
@@ -624,11 +702,20 @@ function ensureYoutube(initialVideoId){
               if(mode==='youtube-playlist'){try{yt.nextVideo();showToast('Skipped blocked track');return}catch{}}
               if(mode==='youtube'&&cur?.videoId){
                 if(!activeYtId)markEmbedBlocked(cur.videoId);
-                if(hasLocalStream&&!audioFallbackActive){
-                  playDirectStream(cur,tok).then(ok=>{if(!ok&&tok===loadToken)tryAltOrSkip(cur,tok)});
-                  return;
-                }
-                tryAltOrSkip(cur,tok);
+                const runFallback=async()=>{
+                  if(!hasLocalStream&&(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&window.checkCapabilities){
+                    try{await window.checkCapabilities()}catch{}
+                  }
+                  if(tokenStale())return;
+                  if(hasLocalStream&&!audioFallbackActive){
+                    const ok=await playDirectStream(cur,tok);
+                    if(!ok&&tok===loadToken)await tryAltOrSkip(cur,tok);
+                    return;
+                  }
+                  await tryAltOrSkip(cur,tok);
+                };
+                const tokenStale=()=>tok!==loadToken;
+                runFallback();
                 return;
               }
             }

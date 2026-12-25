@@ -1,10 +1,10 @@
 {
   "app": "axvolun",
-  "version": "1.0.2",
-  "title": "axvolun 1.0.2",
-  "notes": "Handcrafted Zen Glide v2 (Golden Dusk / Sapphire Dawn / Midnight Aurora, sculpted snow peaks, cabins, prayer flags, stone arches, tapered scarf & soft pentatonic chimes), zero-token Spotify public playlist/album track import with YouTube auto-matching & clear Wrapped playlist guidance, and responsive Spotify embed sizing.",
-  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.2.exe",
-  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.2.apk",
+  "version": "1.0.3",
+  "title": "axvolun 1.0.3",
+  "notes": "Strict original-song matcher & anti-remix/cover/slowed filter for Spotify imports and blocked-song alternates (stops covers like Epic Orchestral Cover or mashups from replacing original tracks), one-click 'Fix matches' button on imported playlists, and guaranteed capability wait before fallback on desktop.",
+  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.3.exe",
+  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.3.apk",
   "minVersion": "1.0.0",
-  "updatedAt": "2026-12-25"
+  "updatedAt": "2026-12-26"
 }

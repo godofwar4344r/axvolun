@@ -332,16 +332,21 @@ async function handleSpotifyImport(req,res,url){
     res.end(JSON.stringify({error:err.message||'Spotify import unavailable.'}));
   }
 }
+const ALT_REJECT_WORDS=['remix','cover','orchestral','slowed','reverb','sped up','speed up','nightcore','8d','mashup','drill','stutter','metal','bootleg','karaoke','parody',"but it's",'but its'];
+function isUnwantedAlt(title,q){
+  const t=String(title||'').toLowerCase(),ql=String(q||'').toLowerCase();
+  return ALT_REJECT_WORDS.some(w=>t.includes(w)&&!ql.includes(w));
+}
 async function handleAlt(req,res,url){
   const rawId=url.searchParams.get('id')||'';
   const q=normalizeQuery(url.searchParams.get('q'));
   const excludeSet=new Set((url.searchParams.get('exclude')||'').split(',').concat(rawId).filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x)));
   if(!q){res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json'});res.end('{"results":[]}');return}
   try{
-    const list=await runInnerTubeSearch(q+' lyrics audio');
-    const results=list.filter(r=>!excludeSet.has(r.id)&&r.seconds>0&&r.seconds<=720).slice(0,5);
+    const list=await runInnerTubeSearch(q+' official audio');
+    const clean=list.filter(r=>!excludeSet.has(r.id)&&r.seconds>0&&r.seconds<=720&&!isUnwantedAlt(r.title,q));
     res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
-    res.end(JSON.stringify({results}));
+    res.end(JSON.stringify({results:clean.slice(0,8)}));
   }catch{
     res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json'});res.end('{"results":[]}');
   }
@@ -477,7 +482,7 @@ function createAppServer(){
     (async()=>{
       const [ytDlp,ffmpeg]=await Promise.all([checkBin(YTDLP_BIN),checkFfmpeg(FFMPEG_BIN)]);
       res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
-      res.end(JSON.stringify({platform:process.platform,ytDlp,ffmpeg,streamReady:ytDlp,mp3Ready:ytDlp&&ffmpeg,lanMode:bindHost==='0.0.0.0',version:'1.0.2'}));
+      res.end(JSON.stringify({platform:process.platform,ytDlp,ffmpeg,streamReady:ytDlp,mp3Ready:ytDlp&&ffmpeg,lanMode:bindHost==='0.0.0.0',version:'1.0.3'}));
     })();return;
   }
   if(req.method==='GET'&&url.pathname==='/spotify-oembed'){

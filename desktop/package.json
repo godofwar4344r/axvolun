@@ -1,6 +1,6 @@
 {
   "name": "axvolun-desktop",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "axvolun Windows desktop app — music player, Fliqlo-style flip clock screensaver, and endless Zen Glide game.",
   "main": "main.js",
   "scripts": {

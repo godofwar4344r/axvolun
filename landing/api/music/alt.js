@@ -1,8 +1,16 @@
+const ALT_REJECT_WORDS = ['remix', 'cover', 'orchestral', 'slowed', 'reverb', 'sped up', 'speed up', 'nightcore', '8d', 'mashup', 'drill', 'stutter', 'metal', 'bootleg', 'karaoke', 'parody', "but it's", 'but its'];
+
 function parseDuration(str) {
   if (!str) return 0;
   const parts = String(str).trim().split(':').map(n => parseInt(n, 10));
   if (!parts.length || parts.some(n => !Number.isFinite(n))) return 0;
   return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+
+function isUnwantedAlt(title, q) {
+  const t = String(title || '').toLowerCase();
+  const ql = String(q || '').toLowerCase();
+  return ALT_REJECT_WORDS.some(w => t.includes(w) && !ql.includes(w));
 }
 
 export default async function handler(req, res) {
@@ -25,7 +33,7 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         context: { client: { clientName: 'WEB', clientVersion: '2.20250101.00.00', hl: 'en', gl: 'IN' } },
-        query: q + ' lyrics audio'
+        query: q + ' official audio'
       }),
       signal: AbortSignal.timeout(9000)
     });
@@ -34,7 +42,7 @@ export default async function handler(req, res) {
     const results = [];
     const seen = new Set();
     const walk = node => {
-      if (!node || typeof node !== 'object' || results.length >= 12) return;
+      if (!node || typeof node !== 'object' || results.length >= 16) return;
       if (node.videoRenderer?.videoId) {
         const v = node.videoRenderer;
         const id = String(v.videoId);
@@ -42,7 +50,7 @@ export default async function handler(req, res) {
           const title = (v.title?.runs || []).map(x => x.text).join('') || 'Song';
           const channel = (v.ownerText?.runs || v.longBylineText?.runs || []).map(x => x.text).join('') || 'YouTube';
           const seconds = parseDuration(v.lengthText?.simpleText || '');
-          if (seconds > 0 && seconds <= 720) {
+          if (seconds > 0 && seconds <= 720 && !isUnwantedAlt(title, q)) {
             seen.add(id);
             results.push({ id, title: title.slice(0, 220), channel: channel.slice(0, 120), seconds, art: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' });
           }
@@ -54,7 +62,7 @@ export default async function handler(req, res) {
     };
     walk(data);
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-    res.status(200).json({ results: results.slice(0, 5) });
+    res.status(200).json({ results: results.slice(0, 8) });
   } catch {
     res.status(200).json({ results: [] });
   }

@@ -443,7 +443,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Remote / Local Update Alert Checker */
-const APP_VERSION='1.0.2';
+const APP_VERSION='1.0.3';
 const UPDATE_URL_KEY='axvolun-update-url';
 const DISMISS_VER_KEY='axvolun-dismissed-version';
 const DEFAULT_UPDATE_URL='https://axvolun.vercel.app/version.json';
@@ -523,6 +523,7 @@ async function checkCapabilities(){
     el.textContent='Web / Mobile mode · Local & direct audio downloads work directly. Connect an axvolun Windows PC server for YouTube MP3 conversion & blocked-song streaming.';
   }
 }
+window.checkCapabilities=checkCapabilities;
 checkCapabilities();
 
 /* Register PWA service worker on HTTPS / localhost (skipped in file://, Capacitor native, or iframe tests) */

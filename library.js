@@ -17,8 +17,8 @@ function importMessage(text){
   if(typeof window!=='undefined'&&window.showToast)window.showToast(text);
 }
 function savedTrack(t){
-  const {type,title,artist,art,url,videoId,playlistId,fileId,source,embedKind,spotifyId,seconds}=t;
-  return {type,title,artist,art,url:type==='local'?undefined:url,videoId,playlistId,fileId,source,embedKind,spotifyId,seconds};
+  const {type,title,artist,art,url,videoId,playlistId,fileId,source,embedKind,spotifyId,seconds,origTitle,origArtist,origSeconds,origSource}=t;
+  return {type,title,artist,art,url:type==='local'?undefined:url,videoId,playlistId,fileId,source,embedKind,spotifyId,seconds,origTitle,origArtist,origSeconds,origSource};
 }
 function createPlaylist(name,tracks=[]){
   const p={id:uid(),name:name.trim().slice(0,120)||'Playlist',tracks:tracks.map(savedTrack)};
@@ -37,10 +37,26 @@ function renderLibrary(){
     if(p.tracks.some(t=>t.type==='spotify-embed'||t.type==='youtube-playlist')){
       download.disabled=true;download.title='Expand playlists or match Spotify tracks first before exporting MP3.';
     }
+    const hasSpotifyOrigin=p.tracks.some(t=>t.spotifyId||t.type==='spotify'||t.origTitle);
     actions.append(
       button('Play',()=>{if(!p.tracks.length)return;if(typeof setQueueAndPlay==='function')setQueueAndPlay(p.tracks,0);else{queue=p.tracks.map(t=>({...t}));renderQueue();loadTrack(0)}}),
       button('Add to queue',()=>{queue.push(...p.tracks.map(t=>({...t})));renderQueue();notifyLib('Playlist added to queue.')}),
       download,
+      ...(hasSpotifyOrigin?[button('Fix matches',()=>{
+        let fixed=0;
+        for(const t of p.tracks){
+          if(t.spotifyId||t.origTitle){
+            t.type='spotify';delete t.videoId;
+            if(t.origTitle)t.title=t.origTitle;
+            if(t.origArtist)t.artist=t.origArtist;
+            if(t.origSeconds)t.seconds=t.origSeconds;
+            if(t.origSource)t.source=t.origSource;
+            fixed++;
+          }
+        }
+        persistLibrary();renderLibrary();
+        notifyLib('Reset '+fixed+' track'+(fixed===1?'':'s')+' — click Play to match original versions (no remixes).');
+      })]:[]),
       button('Add current',()=>{if(index<0){importMessage('Play a song first.');return}p.tracks.push(savedTrack(queue[index]));persistLibrary();renderLibrary();importMessage('Added to '+p.name)}),
       button('Rename',()=>{const name=prompt('Playlist name',p.name);if(name?.trim()){p.name=name.trim().slice(0,120);persistLibrary();renderLibrary()}}),
       button('Delete',()=>{if(confirm('Delete this local playlist?')){playlists=playlists.filter(x=>x.id!==p.id);persistLibrary();renderLibrary()}})
@@ -110,21 +126,28 @@ loadTrack=async function(i){
   }
   if(track.type==='spotify'){
     const key=$('apiKey').value.trim();
-    const query=(track.title+' '+(track.artist==='Spotify'?'':track.artist)).trim();
+    const oTitle=track.origTitle||track.title;
+    const oArtist=track.origArtist||track.artist;
+    const oSecs=track.origSeconds||track.seconds||0;
+    const query=(oTitle+' '+(oArtist==='Spotify'?'':oArtist)).trim();
     try{
-      notifyLib('Matching "'+track.title+'"…');
+      notifyLib('Matching original "'+oTitle+'"…');
       const matches=key?await searchYoutube(query,key):(typeof searchLocal==='function'?await searchLocal(query):[]);
-      if(!matches.length)throw Error('No playable match found for "'+track.title+'".');
-      const hit=matches[0];
+      if(!matches.length)throw Error('No playable match found for "'+oTitle+'".');
+      const hit=(typeof window!=='undefined'&&window.pickBestTrackMatch)
+        ?window.pickBestTrackMatch(matches,{title:oTitle,artist:oArtist,seconds:oSecs})
+        :matches[0];
       const prevSrc=track.source;
-      track.type='youtube';track.videoId=hit.videoId;track.art=track.art||hit.art;track.seconds=track.seconds||hit.seconds||0;
+      track.origTitle=oTitle;track.origArtist=oArtist;track.origSeconds=oSecs;track.origSource=track.origSource||prevSrc;
+      track.type='youtube';track.videoId=hit.videoId;track.art=track.art||hit.art;track.seconds=oSecs||hit.seconds||0;
       track.source='https://www.youtube.com/watch?v='+hit.videoId;
-      // Persist matched YouTube ID back into saved playlists so next play & MP3 export work instantly!
+      // Persist matched YouTube ID back into saved playlists while preserving original Spotify metadata for re-matching!
       let changed=false;
       for(const pl of playlists){
         for(const pt of pl.tracks){
-          if(pt.type==='spotify'&&((track.spotifyId&&pt.spotifyId===track.spotifyId)||(prevSrc&&pt.source===prevSrc)||(pt.title===track.title&&pt.artist===track.artist))){
-            pt.type='youtube';pt.videoId=hit.videoId;pt.art=pt.art||hit.art;pt.seconds=pt.seconds||hit.seconds||0;pt.source=track.source;changed=true;
+          if(pt.type==='spotify'&&((track.spotifyId&&pt.spotifyId===track.spotifyId)||(prevSrc&&pt.source===prevSrc)||(pt.title===oTitle&&pt.artist===oArtist))){
+            pt.origTitle=oTitle;pt.origArtist=oArtist;pt.origSeconds=oSecs;pt.origSource=pt.origSource||prevSrc;
+            pt.type='youtube';pt.videoId=hit.videoId;pt.art=pt.art||hit.art;pt.seconds=oSecs||hit.seconds||0;pt.source=track.source;changed=true;
           }
         }
       }
