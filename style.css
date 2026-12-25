@@ -278,6 +278,8 @@ kbd{font:12px var(--sans);color:var(--muted);white-space:nowrap;border:1px solid
 #play:after{display:none}
 .repeat-one{position:absolute;top:2px;right:1px;background:var(--blue);color:#0b1423;border-radius:4px;font-size:8px;font-weight:800;line-height:11px;padding:0 2.5px}
 #play{width:46px;height:46px;border-radius:50%;background:var(--blue);color:#10213a}
+#play.is-loading{animation:play-pulse .9s ease-in-out infinite}
+@keyframes play-pulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.06);filter:brightness(1.22)}}
 #play svg{width:23px;height:23px}
 /* 52-Bar Seeded Waveform Scrubber */
 .timeline{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}

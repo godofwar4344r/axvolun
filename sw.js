@@ -1,5 +1,5 @@
 /* axvolun PWA service worker — caches shell for installable offline launch */
-const CACHE = 'axvolun-shell-v1';
+const CACHE = 'axvolun-shell-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'library.js', 'ui.js', 'screensaver.js', 'glide.js', 'manifest.webmanifest', 'assets/axvolun-mark.png', 'assets/axvolun-icon-192.png', 'assets/axvolun-favicon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
