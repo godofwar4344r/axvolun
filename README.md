@@ -1,36 +1,86 @@
-# Aureon Music
+<div align="center">
+  <img src="assets/axvolun-logo.png" alt="axvolun" width="320" />
+  <br />
+  <h3>Music, matte-black flip clock, and Zen Glide — in one space.</h3>
+  <p>
+    <a href="https://axvolun.vercel.app"><strong>Landing Page</strong></a> ·
+    <a href="https://axvolun.vercel.app/app/"><strong>Launch Web App (PWA)</strong></a> ·
+    <a href="https://github.com/godofwar4344r/axvolun/releases/latest"><strong>Downloads (v1.0.0)</strong></a>
+  </p>
+</div>
 
-Standalone music player with the selected Sapphire Noir desktop design.
+---
 
-For the complete request history, reference images, architecture, limitations and transfer instructions, read [HANDOFF.md](HANDOFF.md).
+## Downloads
 
-## Run
+| Platform | File | Notes |
+| --- | --- | --- |
+| **Windows Installer** | [`axvolun-Setup-1.0.0.exe`](https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.0.exe) | NSIS setup with Desktop & Start Menu shortcuts, system tray, `--screensaver` mode |
+| **Windows Portable** | [GitHub Releases](https://github.com/godofwar4344r/axvolun/releases/latest) | Zero-install single executable |
+| **Android APK** | [`axvolun-1.0.0.apk`](https://axvolun.vercel.app/downloads/axvolun-1.0.0.apk) | Native Capacitor 7 app (`app.axvolun.mobile`, target SDK 35) |
+| **Browser / PWA** | [axvolun.vercel.app/app](https://axvolun.vercel.app/app/) | Works everywhere; installable from Chrome/Edge on Android & Desktop |
 
-Install Node.js if needed, then double-click `start.cmd` or run `node server.js` from this folder. Open [http://localhost:4173](http://localhost:4173).
+> Windows binaries are unsigned (SmartScreen: **More info → Run anyway**). Android APK is debug-signed (allow **Install unknown apps** for sideloading).
 
-## Playback
+## Features
 
-- Search opens YouTube results for full songs. Copy a video link and paste it into the player.
-- Paste a YouTube video link or a direct audio-file URL.
-- Add local audio files for full playback.
-- Use the transport controls, waveform seeking, volume, shuffle, repeat, queue and sleep timer.
-- For full-song YouTube search, expand **Music service settings** and enter a YouTube Data API key with the API enabled. The key is kept in the page’s memory and sent to Google when searching. YouTube playback depends on embedding availability and regional restrictions.
+- **Sapphire Noir Music Player** — Three-column desktop deck, dynamic cover-art ambient tint, 52-bar seeded waveform scrubber, swipeable cover stack, draggable floating mini-player, 3-state repeat, non-destructive Fisher–Yates shuffle, and OS Media Session keys.
+- **Zero-Key YouTube Music Search & Autocomplete** — Instant song search (`WEB_REMIX`) with square album covers, clean artist/album metadata, durations, and live music typeahead suggestions on **Web**, **Windows**, and **Android**.
+- **320 kbps MP3 Downloads** — Download buttons in Now Playing, the bottom dock, every track row, and Playlist ZIP export (powered locally by `yt-dlp` & `FFmpeg` on Windows). Web & Android support direct local/URL downloads plus optional PC Companion Server pairing.
+- **Fliqlo-Style Flip Clock Screensaver** — Pure matte-black `#000000` flip clock with 3D flip motion, `12H / 24H` toggle, AM/PM badge, auto-dimming toolbar/cursor, play/pause controls, and side songs panel (`Up next`, `Liked`, `Recent`). Launch straight into it on Windows with `--screensaver`.
+- **Zen Glide Game** — Endless relaxing *Alto's Adventure*-inspired downhill canvas game with day/sunset/twilight/night sky cycle, twinkling stars, parallax ridges, lanterns, luminous orbs, and flowing scarf physics (zero game-over stress; extensible character/equipment registries).
+- **Spotify Embeds & Local Audio** — Save Spotify tracks/albums/playlists via token-free official embeds (optional Spotify API token expands individual tracks) and store local audio offline in IndexedDB.
+- **Live Update Alerts** — Checks [`version.json`](https://axvolun.vercel.app/version.json) automatically and displays an in-app update banner whenever a new version ships.
 
-## Playlists and downloads
+## Repository layout
 
-- Create, rename and delete local playlists. Add the current track to a playlist or save the queue as a playlist.
-- Paste a YouTube song or playlist, or a Spotify track, album or playlist link into the import form.
-- Spotify links can be saved and played through the official Spotify embed without a token. To expand an album or playlist into individual tracks, enter a Spotify Web API access token with access to the content. YouTube playlists need a Data API key.
-- Spotify imports store track metadata and links. Playback finds a YouTube match using the YouTube key. Matching can select a different recording, so check the result.
-- Download the current song as MP3, or download a playlist as a ZIP of MP3 files.
-- MP3 conversion targets 320 kbps. Existing MP3 files are preserved without re-encoding. The original source determines the actual audio quality.
-- YouTube MP3 export uses yt-dlp and FFmpeg. Download only audio you have permission to download. Availability depends on the video and provider.
-- Spotify streams cannot be exported as MP3. Spotify playlists can still be imported for playback matching.
+```text
+├── index.html, style.css, app.js, library.js, ui.js   # Core Sapphire Noir app
+├── screensaver.js                                     # Fliqlo-style flip clock
+├── glide.js                                           # Endless Zen Glide game
+├── server.js                                          # Local Node server (search, thumb, MP3, oEmbed)
+├── desktop/                                           # Electron Windows wrapper & NSIS/portable build
+├── mobile/                                            # Capacitor 7 Android project
+├── landing/                                           # Vercel landing page, /app/ PWA & serverless APIs
+├── version.json                                       # Update feed manifest
+└── assets/                                            # axvolun logo, icons & collection covers
+```
 
-## MP3 requirements
+## Run locally
 
-Install FFmpeg and yt-dlp and ensure both are available on the server's PATH. Restart the server after installing them.
+```powershell
+# Local web app (no npm install required)
+node server.js
+# -> http://localhost:4173
 
-API-based imports require valid credentials and provider access. Private playlists and unavailable tracks may be inaccessible.
+# Windows desktop app
+cd desktop
+npm install
+npm start          # or npm run build:win
 
-The project runs independently of QuizSpace and does not include its quiz interface. The original screenshots and selected design are in `references/`.
+# Android APK
+cd mobile
+npm install
+npm run build:apk
+
+# Push landing page / web app / update feed to Vercel
+cd landing
+vercel --prod
+```
+
+For Windows YouTube 320 kbps MP3 conversion, install `yt-dlp` and `FFmpeg`:
+
+```powershell
+winget install yt-dlp.yt-dlp Gyan.FFmpeg
+```
+
+## Pushing updates to all users
+
+Bump `"version"`, `"title"`, `"notes"`, `"windowsUrl"`, and `"androidUrl"` in `landing/version.json`, then run `vercel --prod` from `landing/`. Every installed desktop, Android, and browser copy automatically checks `https://axvolun.vercel.app/version.json` and alerts users.
+
+## Tests
+
+```powershell
+node --test test-import.cjs
+node test-ui.cjs
+```
