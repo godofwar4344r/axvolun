@@ -1,10 +1,10 @@
 {
   "app": "axvolun",
-  "version": "1.0.1",
-  "title": "axvolun 1.0.1",
-  "notes": "Direct audio stream fallback so blocked YouTube tracks (like Kanye West & Billy Joel) play without skipping on Windows, smart same-song alternate fallback on Web/Android, full native Android mobile layout & portrait/landscape flip clock screensaver, Play/Pause spring animation, queue & remove controls, and non-overlapping toasts.",
-  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.1.exe",
-  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.1.apk",
+  "version": "1.0.2",
+  "title": "axvolun 1.0.2",
+  "notes": "Handcrafted Zen Glide v2 (Golden Dusk / Sapphire Dawn / Midnight Aurora, sculpted snow peaks, cabins, prayer flags, stone arches, tapered scarf & soft pentatonic chimes), zero-token Spotify public playlist/album track import with YouTube auto-matching & clear Wrapped playlist guidance, and responsive Spotify embed sizing.",
+  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.2.exe",
+  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.2.apk",
   "minVersion": "1.0.0",
   "updatedAt": "2026-12-25"
 }

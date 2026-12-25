@@ -137,8 +137,8 @@
           <div class="section-heading glide-head">
             <h1>Zen Glide</h1>
             <div class="head-actions">
-              <span class="soon-pill" title="Characters & boards coming soon">Characters · Soon</span>
-              <span class="soon-pill" title="Gear upgrades coming soon">Equipment · Soon</span>
+              <button type="button" id="glideMood" class="ghost-btn" title="Switch sky mood">Golden Dusk</button>
+              <button type="button" id="glideSound" class="ghost-btn active-toggle" aria-pressed="true" title="Soft pentatonic chimes">Chimes · On</button>
               <button type="button" id="glidePause" class="ghost-btn">Pause</button>
               <button type="button" id="glideFull" class="ghost-btn">Fullscreen</button>
             </div>
@@ -148,9 +148,11 @@
             <div class="glide-hud">
               <div><strong id="glideDist">0 m</strong><small id="glideBest">Best 0 m</small></div>
               <div><strong id="glideFlips">0</strong><small>Flips</small></div>
-              <div><strong id="glideOrbs">0</strong><small>Orbs</small></div>
+              <div><strong id="glideOrbs">0</strong><small>Lights</small></div>
+              <div class="glide-flow-wrap"><small id="glideFlowLabel">Flow</small><div class="glide-flow-bar"><i id="glideFlowFill"></i></div></div>
             </div>
-            <p class="glide-tip">Space / Click to jump · Hold in air for a smooth flip · Music keeps playing</p>
+            <button type="button" id="glideExitFs" class="glide-exit-fs" aria-label="Exit fullscreen" hidden>Exit Fullscreen</button>
+            <p class="glide-tip" id="glideTip">Space / Tap to jump · Hold in air to flip · Land soft &amp; find your rhythm</p>
           </div>
         </section>
         <section id="libraryPanel" hidden>
@@ -397,7 +399,7 @@
       <p id="dlModalTrack" class="dl-modal-track"></p>
       <p class="dl-modal-desc">Full 320 kbps YouTube MP3 conversion runs on the <strong>axvolun Windows app</strong> (using local yt-dlp &amp; FFmpeg). On Web &amp; Android you can connect your PC or open the source directly:</p>
       <div class="dl-modal-actions">
-        <a href="https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.1.exe" target="_blank" rel="noopener noreferrer" class="primary">Download Windows (.exe)</a>
+        <a href="https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.2.exe" target="_blank" rel="noopener noreferrer" class="primary">Download Windows (.exe)</a>
         <a id="dlModalOpenYt" href="#" target="_blank" rel="noopener noreferrer" class="ghost-btn">Open on YouTube</a>
         <button type="button" id="dlModalCopy" class="ghost-btn">Copy link</button>
       </div>

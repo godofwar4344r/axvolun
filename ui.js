@@ -443,7 +443,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Remote / Local Update Alert Checker */
-const APP_VERSION='1.0.1';
+const APP_VERSION='1.0.2';
 const UPDATE_URL_KEY='axvolun-update-url';
 const DISMISS_VER_KEY='axvolun-dismissed-version';
 const DEFAULT_UPDATE_URL='https://axvolun.vercel.app/version.json';

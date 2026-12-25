@@ -34,8 +34,8 @@ function renderLibrary(){
     const summary=document.createElement('summary');summary.textContent=p.name+' · '+p.tracks.length;card.append(summary);
     const actions=document.createElement('div');actions.className='playlist-actions';
     const download=button('Download MP3s',()=>downloadPlaylist(p));
-    if(p.tracks.some(t=>t.type==='spotify'||t.type==='spotify-embed'||t.type==='youtube-playlist'||t.source?.includes('spotify.com'))){
-      download.disabled=true;download.title='Spotify streams and unexpanded playlists cannot be exported as MP3.';
+    if(p.tracks.some(t=>t.type==='spotify-embed'||t.type==='youtube-playlist')){
+      download.disabled=true;download.title='Expand playlists or match Spotify tracks first before exporting MP3.';
     }
     actions.append(
       button('Play',()=>{if(!p.tracks.length)return;if(typeof setQueueAndPlay==='function')setQueueAndPlay(p.tracks,0);else{queue=p.tracks.map(t=>({...t}));renderQueue();loadTrack(0)}}),
@@ -96,12 +96,13 @@ loadTrack=async function(i){
     updateCover(track);$('art').hidden=true;if($('artStack'))$('artStack').hidden=true;$('spotifyEmbed').hidden=false;
     const frame=document.createElement('iframe');
     frame.src='https://open.spotify.com/embed/'+track.embedKind+'/'+track.spotifyId+'?theme=0';
-    frame.height=track.embedKind==='track'?'152':'352';
+    frame.style.width='100%';frame.style.maxWidth='100%';frame.style.border='0';frame.style.borderRadius='12px';
+    frame.height=track.embedKind==='track'?'152':track.embedCompact?'152':'352';
     frame.title='Spotify player';frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';frame.loading='eager';
     $('spotifyEmbed').append(frame);
     $('play').disabled=true;$('volume').disabled=true;$('mute').disabled=true;$('seek').disabled=true;
     notifyLib('Use the Spotify controls to listen. Playback availability is controlled by Spotify.');
-    renderQueue();$('spotifyEmbed').scrollIntoView({behavior:'smooth',block:'center'});return;
+    renderQueue();$('spotifyEmbed').scrollIntoView({behavior:'smooth',block:'nearest'});return;
   }
   if(track.type==='local'&&!track.url){
     try{const blob=await fileStore(track.fileId);if(!blob)throw Error();track.url=URL.createObjectURL(blob)}
@@ -109,14 +110,27 @@ loadTrack=async function(i){
   }
   if(track.type==='spotify'){
     const key=$('apiKey').value.trim();
-    const query=track.title+' '+track.artist;
+    const query=(track.title+' '+(track.artist==='Spotify'?'':track.artist)).trim();
     try{
-      notifyLib('Finding a YouTube match…');
+      notifyLib('Matching "'+track.title+'"…');
       const matches=key?await searchYoutube(query,key):(typeof searchLocal==='function'?await searchLocal(query):[]);
-      if(!matches.length)throw Error('No YouTube match found.');
-      track.type='youtube';track.videoId=matches[0].videoId;track.art=track.art||matches[0].art;
+      if(!matches.length)throw Error('No playable match found for "'+track.title+'".');
+      const hit=matches[0];
+      const prevSrc=track.source;
+      track.type='youtube';track.videoId=hit.videoId;track.art=track.art||hit.art;track.seconds=track.seconds||hit.seconds||0;
+      track.source='https://www.youtube.com/watch?v='+hit.videoId;
+      // Persist matched YouTube ID back into saved playlists so next play & MP3 export work instantly!
+      let changed=false;
+      for(const pl of playlists){
+        for(const pt of pl.tracks){
+          if(pt.type==='spotify'&&((track.spotifyId&&pt.spotifyId===track.spotifyId)||(prevSrc&&pt.source===prevSrc)||(pt.title===track.title&&pt.artist===track.artist))){
+            pt.type='youtube';pt.videoId=hit.videoId;pt.art=pt.art||hit.art;pt.seconds=pt.seconds||hit.seconds||0;pt.source=track.source;changed=true;
+          }
+        }
+      }
+      if(changed){persistLibrary();renderLibrary()}
     }catch(err){
-      notifyLib(err.message||'Could not find a YouTube match.');
+      notifyLib(err.message||'Could not find a playable match.');
       if($('youtubeSearchLink')){$('youtubeSearchLink').href='https://www.youtube.com/results?'+new URLSearchParams({search_query:query});$('youtubeSearchLink').hidden=false}
       return;
     }
@@ -305,6 +319,11 @@ async function spotifyEmbedTrack(link){
   return {type:'spotify-embed',title:data.title||'Spotify '+link.kind,artist:'Spotify · '+link.kind,art:data.art,
     embedKind:link.kind,spotifyId:link.id,source:'https://open.spotify.com/'+link.kind+'/'+link.id};
 }
+async function spotifyPublicImport(link){
+  const res=await fetch(webBase()+'/api/spotify/import?'+new URLSearchParams({type:link.kind,id:link.id}));
+  if(!res.ok)throw Error('SPOTIFY_IMPORT_FALLBACK');
+  return res.json();
+}
 async function importMusic(text){
   const link=parseMusicLink(text);
   if(!link)throw Error('Paste a supported YouTube or Spotify song or playlist link.');
@@ -336,8 +355,20 @@ async function importMusic(text){
       }while(pageToken);
     }
   }else if(!$('spotifyToken').value.trim()){
-    const embed=await spotifyEmbedTrack(link);
-    tracks=[embed];name=embed.title;
+    let pub=null;
+    try{pub=await spotifyPublicImport(link)}catch{pub=null}
+    if(pub&&Array.isArray(pub.tracks)&&pub.tracks.length){
+      name=pub.title||('Spotify '+link.kind);
+      tracks=pub.tracks;
+    }else if(pub&&pub.empty){
+      if(pub.isPersonalized){
+        throw Error('Spotify locks personalized "Made for You" / Wrapped playlists ("'+(pub.title||'Your Top Songs')+'") so no app or embed can read their songs. Quick fix (10 sec): in Spotify, open it → ⋯ → Add to other playlist → New playlist (set Public), then paste that new link here — axvolun imports every song automatically!');
+      }
+      throw Error('Spotify returned 0 readable tracks for "'+(pub.title||'this link')+'". Make sure the playlist is Public (or copy its songs to a new public playlist), then paste it again.');
+    }else{
+      const embed=await spotifyEmbedTrack(link);
+      tracks=[embed];name=embed.title;
+    }
   }else if(link.kind==='track'){
     const t=spotifyTrack(await spotifyRequest('tracks/'+link.id));
     if(t){tracks=[t];name=t.title}
@@ -372,11 +403,17 @@ $('importForm').onsubmit=async e=>{
     const raw=$('importLink').value.trim();
     const link=parseMusicLink(raw);
     const count=await importMusic(raw);
-    importMessage(link?.service==='spotify'&&!$('spotifyToken').value.trim()
-      ?'Saved Spotify link. Expand it and select Play to use the Spotify player. Add a token to import individual tracks. Spotify MP3 export is unavailable.'
-      :link?.service==='youtube'&&link.kind==='playlist'&&!$('apiKey').value.trim()
-      ?'Saved YouTube playlist for instant playback. Add a YouTube API key only to expand individual tracks for MP3 export.'
-      :'Imported '+count+' song'+(count===1?'':'s')+'.');
+    const last=playlists[playlists.length-1];
+    if(last&&last.tracks[0]?.type==='spotify'){
+      importMessage('Imported '+count+' song'+(count===1?'':'s')+' from Spotify — click any song or Play to listen (auto-matches full audio).');
+    }else if(link?.service==='spotify'&&last?.tracks[0]?.type==='spotify-embed'){
+      importMessage('Saved Spotify embed. Expand it and select Play to use the Spotify player.');
+    }else if(link?.service==='youtube'&&link.kind==='playlist'&&!$('apiKey').value.trim()){
+      importMessage('Saved YouTube playlist for instant playback. Add a YouTube API key only to expand individual tracks for MP3 export.');
+    }else{
+      importMessage('Imported '+count+' song'+(count===1?'':'s')+'.');
+    }
+    const cards=$('playlists').children;if(cards.length)cards[cards.length-1].open=true;
     $('importLink').value='';
   }
   catch(err){importMessage(err.message)}
@@ -387,10 +424,12 @@ $('searchForm').addEventListener('submit',async e=>{
   if(typeof window!=='undefined'&&window.showMusicView)window.showMusicView('library');
   e.preventDefault();e.stopImmediatePropagation();importMessage('Importing Spotify link…');
   try{
-    await importMusic(q);
-    importMessage(!$('spotifyToken').value.trim()
-      ?'Saved Spotify link. Expand it and select Play to use the Spotify player.'
-      :'Imported Spotify songs. See Playlists below.');
+    const count=await importMusic(q);
+    const last=playlists[playlists.length-1];
+    importMessage(last?.tracks[0]?.type==='spotify'
+      ?'Imported '+count+' Spotify song'+(count===1?'':'s')+'. Click any song to play full audio!'
+      :'Saved Spotify link. Expand it and select Play to use the Spotify player.');
+    const cards=$('playlists').children;if(cards.length)cards[cards.length-1].open=true;
     $('playlists').scrollIntoView({behavior:'smooth'});
   }
   catch(err){importMessage(err.message);$('importStatus').scrollIntoView({behavior:'smooth'})}

@@ -323,6 +323,7 @@ function dockYoutubeHost(inline){
 }
 window.positionInlineVideo=positionInlineVideo;
 window.addEventListener('resize',()=>{if(videoVisible)positionInlineVideo()});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{if(videoVisible)positionInlineVideo()},200));
 document.addEventListener('scroll',()=>{if(videoVisible)positionInlineVideo()},true);
 $('videoToggle').onclick=()=>{
   if(mode!=='youtube'&&mode!=='youtube-playlist')return;
