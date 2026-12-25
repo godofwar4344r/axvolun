@@ -1,0 +1,16 @@
+{
+  "name": "axvolun-mobile",
+  "version": "1.0.0",
+  "description": "axvolun Android app (Capacitor)",
+  "scripts": {
+    "sync": "node ../desktop/scripts/sync-app.cjs && npx cap sync android",
+    "build:apk": "node ../desktop/scripts/sync-app.cjs && npx cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

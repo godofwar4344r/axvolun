@@ -1,0 +1,25 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# Vercel local link metadata
+.vercel/
+landing/.vercel/
+
+# Large generated installers / binaries (publish via GitHub Releases instead)
+releases/
+landing/downloads/*.exe
+landing/downloads/*.apk
+desktop/dist/
+desktop/app/
+landing/app/
+mobile/www/
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/capacitor-cordova-android-plugins/build/
+
+# Test screenshots
+output/

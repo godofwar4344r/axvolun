@@ -1,0 +1,42 @@
+{
+  "name": "axvolun-desktop",
+  "version": "1.0.0",
+  "description": "axvolun Windows desktop app — music player, Fliqlo-style flip clock screensaver, and endless Zen Glide game.",
+  "main": "main.js",
+  "scripts": {
+    "sync": "node scripts/sync-app.cjs",
+    "start": "node scripts/sync-app.cjs && electron .",
+    "screensaver": "node scripts/sync-app.cjs && electron . --screensaver",
+    "build:win": "node scripts/sync-app.cjs && electron-builder --win nsis portable"
+  },
+  "build": {
+    "appId": "app.axvolun.desktop",
+    "productName": "axvolun",
+    "directories": { "output": "dist" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "app/assets/axvolun-icon.ico",
+      "target": ["nsis", "portable"],
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

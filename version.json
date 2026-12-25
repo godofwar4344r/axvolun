@@ -1,0 +1,10 @@
+{
+  "app": "axvolun",
+  "version": "1.0.0",
+  "title": "axvolun 1.0.0",
+  "notes": "Initial axvolun release: music player with zero-key search and 320 kbps MP3 download, Fliqlo-style black flip clock screensaver with side songs, relaxing endless Glide game, and live update alerts.",
+  "windowsUrl": "https://axvolun.vercel.app/#download-windows",
+  "androidUrl": "https://axvolun.vercel.app/#download-android",
+  "minVersion": "1.0.0",
+  "updatedAt": "2026-12-23"
+}

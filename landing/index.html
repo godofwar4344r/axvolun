@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0d">
+  <title>axvolun — Music, Flip Clock &amp; Zen Glide</title>
+  <meta name="description" content="axvolun brings together ad-free focus music, a Fliqlo-style black flip clock screensaver, and a relaxing endless alpine glide game for Windows and Android.">
+  <link rel="icon" type="image/png" href="assets/axvolun-favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="nav-brand" href="#">
+      <img src="assets/axvolun-mark.png" alt="axvolun monogram">
+      <span>axvolun</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#screensaver">Screensaver</a>
+      <a href="#glide">Glide</a>
+      <a href="#updates">Updates</a>
+    </nav>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a href="/app/" class="nav-web">Web App</a>
+      <a href="#download" class="nav-cta">Download</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <img src="assets/axvolun-logo.png" class="hero-logo" alt="axvolun">
+      <div class="version-pill" id="versionPill">v1.0.0 · Early Access</div>
+      <h1>Music, flip clock, and calm — in one space.</h1>
+      <p class="hero-sub">A minimalist desktop and mobile companion crafted in brushed silver and sapphire noir. Play full songs, rest with a matte-black flip clock screensaver, and drift through endless snow peaks.</p>
+      <div class="hero-actions">
+        <a href="/app/" class="btn-primary">Launch Web App</a>
+        <a href="/downloads/axvolun-Setup-1.0.0.exe" id="heroWinBtn" class="btn-ghost" download>Windows (.exe)</a>
+        <a href="/downloads/axvolun-1.0.0.apk" id="heroAndBtn" class="btn-ghost" download>Android (.apk)</a>
+      </div>
+    </section>
+
+    <section id="screensaver" class="showcase split">
+      <div class="copy">
+        <span class="eyebrow">SCREENSAVER MODE</span>
+        <h2>Matte-black flip clock with your music right beside it.</h2>
+        <p>Inspired by classic flip desk clocks, axvolun turns your screen into a calm pure-black timepiece with crisp mechanical split numerals, AM/PM badge, play/pause controls, and a slide-in side queue for Liked, Recent, and Up Next tracks.</p>
+        <ul class="ticks">
+          <li>12-hour &amp; 24-hour flip clock with smooth 3D card motion</li>
+          <li>Auto-dimming toolbar and cursor when idle</li>
+          <li>Direct <code>--screensaver</code> launch flag on Windows</li>
+        </ul>
+      </div>
+      <div class="clock-frame" aria-label="Live flip clock preview">
+        <div class="mini-flip-row">
+          <div class="mini-flip"><span class="amp" id="landAmp">PM</span><b id="landH">9</b></div>
+          <div class="mini-flip"><b id="landM">00</b></div>
+        </div>
+        <div class="clock-date" id="landDate">Wednesday · Dec 23</div>
+        <div class="clock-dock-mock">
+          <span>Now playing</span>
+          <strong>Midnight Tides · Ambient</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="glide" class="showcase split reverse">
+      <div class="glide-preview-wrap">
+        <canvas id="landGlideCanvas" aria-label="Endless relaxing alpine glide preview"></canvas>
+        <div class="glide-preview-badge">No levels · Pure flow · Characters coming soon</div>
+      </div>
+      <div class="copy">
+        <span class="eyebrow">ZEN GLIDE</span>
+        <h2>Relaxing endless slopes, right inside your player.</h2>
+        <p>No game-over screens, no timers, no pressure. Carve across drifting twilight hills with dynamic day-to-night skies, glowing lanterns, and a wind-swept scarf while your music keeps playing uninterrupted underneath.</p>
+        <ul class="ticks">
+          <li>Smooth 60 FPS procedural terrain &amp; parallax mountains</li>
+          <li>Tap or hold Space in mid-air for serene backflips</li>
+          <li>Built for upcoming characters and board equipment</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="features" class="features">
+      <div class="section-head">
+        <span class="eyebrow">EVERYTHING INCLUDED</span>
+        <h2>Built for focus, listening, and control.</h2>
+      </div>
+      <div class="bento">
+        <article class="card">
+          <h3>Zero-key Music Search</h3>
+          <p>Search full songs, browse Top Songs, filter with quick artist chips, or paste any YouTube video or playlist link directly inside the app.</p>
+        </article>
+        <article class="card">
+          <h3>320 kbps MP3 Download</h3>
+          <p>Download buttons in Now Playing, the bottom dock, and every track row—plus ZIP export for full playlists via local yt-dlp and FFmpeg.</p>
+        </article>
+        <article class="card">
+          <h3>Sapphire Noir Deck</h3>
+          <p>52-bar seeded waveform scrubber, dynamic cover-art ambient tint, swipeable cover stack, draggable floating mini-player, and OS media keys.</p>
+        </article>
+        <article class="card">
+          <h3>Focus Timer Ring</h3>
+          <p>Built-in Pomodoro 25 min, 15 min, 45 min, 1 hour, and End-of-Song presets with a circular progress ring and live Focus session timer.</p>
+        </article>
+        <article class="card">
+          <h3>Spotify Embeds &amp; Local Audio</h3>
+          <p>Save Spotify tracks, albums, and playlists via official token-free embeds, and store local audio files offline inside your library.</p>
+        </article>
+        <article class="card">
+          <h3>Live Update Alerts</h3>
+          <p>Every installed app checks <code>/version.json</code> automatically and displays a subtle update banner whenever a new release ships.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="download" class="downloads">
+      <div class="section-head">
+        <span class="eyebrow">GET AXVOLUN</span>
+        <h2>Choose your platform.</h2>
+      </div>
+      <div class="dl-grid">
+        <article class="dl-card" id="download-windows">
+          <span class="dl-tag">Windows Desktop · 82.7 MB</span>
+          <h3>axvolun for Windows</h3>
+          <p>Full Electron desktop installer with system tray, single-instance lock, fullscreen <code>--screensaver</code> mode, zero-key search, and 320 kbps MP3 export.</p>
+          <a href="/downloads/axvolun-Setup-1.0.0.exe" id="winDownloadBtn" class="btn-primary" download>Download Windows (.exe)</a>
+          <small class="dl-note">Install once — includes Desktop &amp; Start Menu shortcuts. For YouTube MP3 export, install <code>yt-dlp</code> &amp; <code>FFmpeg</code> via <code>winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>.</small>
+        </article>
+        <article class="dl-card" id="download-android">
+          <span class="dl-tag">Android APK · 5.4 MB &amp; Browser</span>
+          <h3>axvolun for Android &amp; Web</h3>
+          <p>Native Android <strong>.apk</strong> (Capacitor) with custom icon, splash screen, full music player, flip clock screensaver, and Zen Glide — or launch straight in your browser.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a href="/downloads/axvolun-1.0.0.apk" id="andDownloadBtn" class="btn-primary" download>Download APK (.apk)</a>
+            <a href="/app/" class="btn-ghost">Open Web App</a>
+          </div>
+          <small class="dl-note">Android sideload note: allow “Install unknown apps” for your browser on first install. You can also install the PWA directly from <code>/app/</code>.</small>
+        </article>
+      </div>
+    </section>
+
+    <section id="updates" class="updates">
+      <div class="update-box">
+        <div>
+          <span class="eyebrow">LATEST RELEASE</span>
+          <h2 id="relTitle">axvolun 1.0.0 — Initial Release</h2>
+          <p id="relNotes">Sapphire Noir music player with zero-key search and 320 kbps MP3 download, Fliqlo-style matte-black flip clock screensaver with side songs, relaxing endless Glide game, and live update alerts.</p>
+        </div>
+        <div class="rel-meta">
+          <strong id="relVersion">v1.0.0</strong>
+          <span id="relDate">2026-12-23</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="assets/axvolun-mark.png" alt="" width="24" height="24">
+    <span>© 2026 axvolun</span>
+    <a href="version.json" target="_blank" rel="noopener">version.json</a>
+  </footer>
+  <script src="landing.js"></script>
+</body>
+</html>

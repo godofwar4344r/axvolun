@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c32">
+  <title>axvolun</title>
+  <link rel="icon" type="image/png" href="assets/axvolun-favicon.png">
+  <link rel="apple-touch-icon" href="assets/axvolun-icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="updateBanner" class="update-banner" role="alert" hidden>
+    <div class="update-banner-copy">
+      <strong id="updateTitle">Update available</strong>
+      <span id="updateNotes"></span>
+    </div>
+    <div class="update-banner-actions">
+      <a id="updateDownload" href="#" target="_blank" rel="noopener noreferrer" class="update-cta">Update</a>
+      <button type="button" id="updateDismiss" class="update-dismiss" aria-label="Dismiss update">Later</button>
+    </div>
+  </div>
+  <div id="youtubeHost" class="yt-offscreen" aria-hidden="true"><div id="youtube"></div></div>
+  <button id="open" hidden>Open axvolun</button>
+  <main id="drawer" aria-label="axvolun music player">
+    <header class="topbar">
+      <button class="brand" id="brandHome" aria-label="axvolun home"><img src="assets/axvolun-mark.png" class="brand-logo" alt=""><span>axvolun</span></button>
+      <form id="searchForm" class="top-search" autocomplete="off">
+        <button type="submit" aria-label="Search music" class="search-submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+        <input id="query" name="ax-music-q" aria-label="Search music" placeholder="Search songs, artists, or paste a link" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggest">
+        <button type="button" id="clearSearch" class="search-clear" aria-label="Clear search" hidden>×</button>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+        <div id="searchSuggest" class="search-suggest" role="listbox" hidden></div>
+      </form>
+      <nav class="top-nav" aria-label="Main navigation">
+        <button data-view="home" class="selected">Home</button>
+        <button data-view="discover">Discover</button>
+        <button data-view="radio">Radio</button>
+        <button data-view="link">Link</button>
+        <button data-view="glide">Glide</button>
+        <button data-view="library" class="mobile-nav">Library</button>
+      </nav>
+      <button id="screensaverNav" class="icon-button top-clock-btn" aria-label="Flip clock screensaver" title="Flip clock screensaver"></button>
+      <button id="close" class="avatar" aria-label="Minimize to mini-player" title="Minimize to mini-player">A</button>
+    </header>
+    <div class="app-layout">
+      <aside class="library-sidebar panel">
+        <div class="side-heading"><h2>Your library</h2><button id="newPlaylist" class="round-button" aria-label="Create playlist">+</button></div>
+        <button id="playlistTab" class="filter-pill">Playlists</button>
+        <div id="sideLibrary" class="side-library"></div>
+        <button class="side-manage" data-view="library">Manage library <span>›</span></button>
+      </aside>
+      <section class="main-panel panel" id="mainPanel">
+        <div id="homeView">
+          <section class="feature">
+            <div class="feature-content">
+              <div class="eyebrow">AXVOLUN · SAPPHIRE NOIR</div>
+              <h1>Midnight Tides</h1>
+              <p>An immersive selection of deep, flowing sound.</p>
+              <div class="feature-actions">
+                <button id="featurePlay" class="primary"><span class="inline-play"></span>Explore mix</button>
+                <button id="featureSave" class="round-button" aria-label="Save Midnight Tides to library" title="Save mix"></button>
+              </div>
+            </div>
+          </section>
+          <div class="section-heading"><h2>Curated collections</h2><button id="viewAll" class="text-button">View all</button></div>
+          <div id="collectionGrid" class="collection-grid"></div>
+          <div class="section-heading recent-heading"><h2>Recently played</h2><div id="recentActions" class="head-actions"></div></div>
+          <div id="recentList" class="recent-list"><p class="empty">Your listening history will appear here.</p></div>
+        </div>
+        <section id="discoverView" hidden>
+          <div class="section-heading"><h1>Discover</h1></div>
+          <p class="view-intro">Explore collections for every listening mood.</p>
+          <div id="discoverGrid" class="collection-grid"></div>
+        </section>
+        <section id="radioView" hidden>
+          <div class="section-heading"><h1>Radio</h1></div>
+          <p class="view-intro">Choose a mood to find a full-length mix.</p>
+          <div id="radioGrid" class="collection-grid"></div>
+        </section>
+        <section id="searchPanel" hidden>
+          <div class="section-heading">
+            <h1 id="searchHeading">Top songs</h1>
+            <div class="head-actions">
+              <div id="searchActions" class="head-actions"></div>
+              <button class="text-button" data-view="home">Back home</button>
+            </div>
+          </div>
+          <div id="quickChips" class="chip-row" aria-label="Quick filters"></div>
+          <p id="status" role="status"></p>
+          <div class="fallback-links">
+            <a id="youtubeSearchLink" target="_blank" rel="noopener noreferrer" hidden>Open full-song results on YouTube</a>
+            <button type="button" id="goToLinkBtn" class="text-button" hidden>Paste a YouTube link instead</button>
+          </div>
+          <div id="results"></div>
+        </section>
+        <section id="linkView" hidden>
+          <div class="section-heading"><h1>Play from link</h1><button class="text-button" data-view="home">Back home</button></div>
+          <p class="view-intro">Paste a YouTube video or playlist link for instant playback, a Spotify link for the official embed, or a direct audio file URL.</p>
+          <form id="quickLinkForm" class="paste-card">
+            <div class="paste-box">
+              <svg class="yt-badge" width="34" height="24" viewBox="0 0 28 20" aria-hidden="true">
+                <path fill="#FF2D3D" d="M27.4 3.1A3.5 3.5 0 0 0 24.9.6C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5C28 14.7 28 10 28 10s0-4.7-.6-6.9Z"/>
+                <path fill="#FFFFFF" d="M11.2 14.3 18.4 10l-7.2-4.3v8.6Z"/>
+              </svg>
+              <input id="quickLinkInput" aria-label="YouTube, Spotify, or direct audio link" placeholder="Paste a YouTube or Spotify link" inputmode="url" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="paste-actions">
+              <button type="button" id="pasteLinkBtn" class="ghost-btn">Paste</button>
+              <button type="submit" id="quickLinkPlay" class="primary" disabled><span class="inline-play"></span>Play</button>
+            </div>
+          </form>
+          <p id="linkStatus" class="status-line" role="status"></p>
+          <div class="section-heading recent-heading"><h2>Your links</h2><div id="linksActions" class="head-actions"></div></div>
+          <div id="recentLinksList"><p class="empty">Links you play will appear here.</p></div>
+        </section>
+        <section id="glideView" hidden>
+          <div class="section-heading glide-head">
+            <h1>Zen Glide</h1>
+            <div class="head-actions">
+              <span class="soon-pill" title="Characters & boards coming soon">Characters · Soon</span>
+              <span class="soon-pill" title="Gear upgrades coming soon">Equipment · Soon</span>
+              <button type="button" id="glidePause" class="ghost-btn">Pause</button>
+              <button type="button" id="glideFull" class="ghost-btn">Fullscreen</button>
+            </div>
+          </div>
+          <div id="glideStage" class="glide-stage">
+            <canvas id="glideCanvas" aria-label="Relaxing endless mountain glide game"></canvas>
+            <div class="glide-hud">
+              <div><strong id="glideDist">0 m</strong><small id="glideBest">Best 0 m</small></div>
+              <div><strong id="glideFlips">0</strong><small>Flips</small></div>
+              <div><strong id="glideOrbs">0</strong><small>Orbs</small></div>
+            </div>
+            <p class="glide-tip">Space / Click to jump · Hold in air for a smooth flip · Music keeps playing</p>
+          </div>
+        </section>
+        <section id="libraryPanel" hidden>
+          <div class="section-heading"><h1>Your library</h1></div>
+          <section class="library">
+            <h2>Playlists</h2>
+            <form id="playlistForm" class="search-row"><input id="playlistName" placeholder="New playlist name" required><button>Create</button></form>
+            <form id="importForm"><label for="importLink">Import a YouTube or Spotify link</label><div class="search-row"><input id="importLink" placeholder="Paste song, album or playlist link" required><button>Import</button></div></form>
+            <p id="importStatus" role="status"></p><div id="playlists"></div>
+          </section>
+          <div class="tool-actions">
+            <label class="file-label">Add local audio<input id="files" type="file" accept="audio/*" multiple></label>
+            <button id="downloadAudio" class="file-label">Download MP3 · 320 kbps</button>
+          </div>
+          <p id="libraryStatus" class="status-line" role="status"></p>
+          <details class="settings"><summary>Music service settings</summary>
+            <label for="apiKey">YouTube Data API key</label><input id="apiKey" type="password" autocomplete="off" placeholder="Optional API key">
+            <p>Zero-key in-app search works automatically via the local server (yt-dlp). Add a key only to use the YouTube Data API or expand YouTube playlists into editable saved tracks.</p>
+            <label for="spotifyToken">Spotify access token</label><input id="spotifyToken" type="password" autocomplete="off" placeholder="Enter Spotify access token">
+            <p>Optional. Enables individual Spotify track imports. Tokens stay in this page session.</p>
+            <label for="updateFeedUrl">Update feed URL (version.json)</label><input id="updateFeedUrl" type="url" autocomplete="off" placeholder="https://axvolun.vercel.app/version.json">
+            <label for="downloadServerUrl">Companion download server (for Web / Android MP3)</label><input id="downloadServerUrl" type="url" autocomplete="off" placeholder="http://192.168.1.5:4173 (optional)">
+            <p id="capStatus">Checking audio engine…</p>
+            <div class="update-settings-row">
+              <button type="button" id="checkUpdatesBtn" class="ghost-btn">Check for updates</button>
+              <span id="updateStatus" class="status-inline">v1.0.0</span>
+            </div>
+          </details>
+        </section>
+        <section id="likedView" hidden>
+          <div class="section-heading"><h1>Liked songs</h1><div id="likedActions" class="head-actions"></div></div>
+          <div id="likedList"></div>
+        </section>
+        <section id="queuePanel" hidden>
+          <div class="section-heading"><h1>Queue</h1><div id="queueActions" class="head-actions"></div></div>
+          <div id="queueList"></div>
+          <div class="tool-actions"><button id="clearQueue">Clear queue</button><button id="saveQueue">Save as playlist</button></div>
+        </section>
+      </section>
+      <aside class="now-panel panel" id="nowPanel">
+        <div class="now-amb" aria-hidden="true"><span class="now-a1" id="amb1"></span><span class="now-a2" id="amb2"></span></div>
+        <div class="now-inner">
+          <div class="side-heading">
+            <h2>Now playing</h2>
+            <div class="now-actions">
+              <button id="videoToggle" class="icon-button" aria-label="Toggle video" title="Toggle video" aria-pressed="false" hidden></button>
+              <button id="nowQueue" class="icon-button" aria-label="Show queue" title="Up next"></button>
+              <button id="closeNow" class="icon-button" aria-label="Close now playing">×</button>
+            </div>
+          </div>
+          <div class="art-stack" id="artStack" title="Swipe left or right to skip">
+            <div class="art-back" id="artBack" aria-hidden="true" hidden><img id="coverBack" alt=""></div>
+            <div class="art" id="art"><img id="cover" alt="" hidden><span id="note" aria-hidden="true" hidden>♫</span></div>
+          </div>
+          <div id="spotifyEmbed" hidden></div>
+          <section class="details">
+            <div class="title-row">
+              <h2 id="title">Pick a song</h2>
+              <button id="likeCurrent" class="icon-button like-btn" aria-label="Like current song" title="Like song" aria-pressed="false"><span class="like-burst" id="likeBurst" aria-hidden="true"></span></button>
+            </div>
+            <p id="subtitle">Choose music to begin</p>
+            <div class="now-meta-row">
+              <span id="focusBadge" class="focus-badge" title="Active listening time" hidden><i></i><span id="focusTime">Focus 0:00</span></span>
+              <div class="now-row-actions">
+                <button type="button" id="downloadCurrent" class="dl-pill" title="Download MP3 · 320 kbps" aria-label="Download current song as MP3" disabled><span id="dlCurrentIcon"></span><span>MP3</span></button>
+                <button type="button" id="stopMusicBtn" class="stop-pill" hidden>Stop</button>
+              </div>
+            </div>
+          </section>
+          <div class="panel-rule"></div>
+          <div class="side-heading"><h2>Up next</h2></div>
+          <div id="upNext"><p class="empty">Your queue is empty.</p></div>
+        </div>
+      </aside>
+    </div>
+    <footer class="player-dock">
+      <button id="showNow" class="dock-track" aria-label="Show now playing">
+        <span id="miniArt" class="mini-art"></span>
+        <span class="dock-copy"><strong id="miniTitle">Nothing playing</strong><span id="miniSubtitle">axvolun</span></span>
+        <span id="dockEq" class="eq-bars" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+      </button>
+      <div class="dock-center">
+        <div class="transport">
+          <button id="shuffle" aria-label="Shuffle" title="Shuffle" aria-pressed="false"></button>
+          <button id="prev" aria-label="Previous" title="Previous"></button>
+          <button id="play" aria-label="Play" title="Play"></button>
+          <button id="next" aria-label="Next" title="Next"></button>
+          <button id="repeat" aria-label="Repeat off" title="Repeat off" aria-pressed="false"><span id="repeatIcon"></span><span id="repeatOne" class="repeat-one" hidden>1</span></button>
+        </div>
+        <div class="timeline">
+          <span id="elapsed">0:00</span>
+          <div class="timeline-track">
+            <div class="wave" id="wave" aria-hidden="true"></div>
+            <input id="seek" class="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek through song">
+          </div>
+          <span id="remaining">-0:00</span>
+        </div>
+      </div>
+      <div class="dock-tools">
+        <div class="timer-anchor">
+          <button id="sleep" class="icon-button timer-btn" aria-label="Focus timer" title="Focus timer" aria-expanded="false">
+            <span class="timer-ring-wrap">
+              <svg class="timer-ring" width="24" height="24" viewBox="0 0 22 22" aria-hidden="true">
+                <circle cx="11" cy="11" r="9.5" fill="none" stroke="rgba(156,172,198,.25)" stroke-width="2"/>
+                <circle id="timerRingArc" cx="11" cy="11" r="9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="59.7" stroke-dashoffset="59.7" transform="rotate(-90 11 11)"/>
+              </svg>
+              <span id="sleepGlyph" class="sleep-glyph"></span>
+            </span>
+            <span id="timerLabel" class="timer-label" hidden></span>
+          </button>
+          <div id="timerMenu" class="timer-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-timer="25"><span>Pomodoro</span><small>25 min</small></button>
+            <button type="button" role="menuitem" data-timer="15">15 min</button>
+            <button type="button" role="menuitem" data-timer="45">45 min</button>
+            <button type="button" role="menuitem" data-timer="60">1 hour</button>
+            <button type="button" role="menuitem" data-timer="song">End of song</button>
+            <button type="button" role="menuitem" data-timer="off" id="timerOffBtn" class="danger-item" hidden>Turn off</button>
+          </div>
+        </div>
+        <button id="downloadDock" class="icon-button" aria-label="Download MP3" title="Download MP3 · 320 kbps" disabled></button>
+        <button id="screensaverToggle" class="icon-button" aria-label="Flip clock screensaver" title="Flip clock screensaver"></button>
+        <button id="miniToggle" class="icon-button" aria-label="Floating mini-player" title="Floating mini-player"></button>
+        <button id="queueToggle" class="icon-button" aria-label="Queue" title="Queue"></button>
+        <div class="volume"><button id="mute" aria-label="Mute" title="Mute"></button><input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume"><span id="loud" hidden></span></div>
+      </div>
+    </footer>
+  </main>
+  <section id="miniPlayer" class="floating-mini" role="group" aria-label="Floating mini-player" title="Drag to move; double-click to reset" hidden>
+    <span class="floating-mini-bg" id="floatBg" aria-hidden="true"></span>
+    <div class="floating-mini-top">
+      <span class="floating-mini-art" id="floatArt"></span>
+      <div class="floating-mini-copy">
+        <strong id="floatTitle">Nothing playing</strong>
+        <span id="floatArtist">axvolun</span>
+      </div>
+      <span id="floatEq" class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <div class="floating-mini-prog"><i id="floatProg"></i></div>
+    <div class="floating-mini-ctl">
+      <button type="button" id="floatLike" aria-label="Like"></button>
+      <button type="button" id="floatPrev" aria-label="Previous"></button>
+      <button type="button" id="floatPlay" aria-label="Play"></button>
+      <button type="button" id="floatNext" aria-label="Next"></button>
+      <button type="button" id="floatExpand" aria-label="Restore full player" title="Restore full player"></button>
+    </div>
+  </section>
+  <!-- Fliqlo-style matte-black Flip Clock Screensaver -->
+  <section id="screensaver" class="screensaver" aria-label="axvolun flip clock screensaver" hidden>
+    <div class="ss-toolbar">
+      <div class="ss-brand"><img src="assets/axvolun-mark.png" alt=""><span>axvolun</span></div>
+      <div class="ss-tools">
+        <button type="button" id="ssFmtToggle" class="ss-btn">12H</button>
+        <button type="button" id="ssSideToggle" class="ss-btn">Hide songs</button>
+        <button type="button" id="ssGlideBtn" class="ss-btn">Glide</button>
+        <button type="button" id="ssFull" class="ss-btn">Fullscreen</button>
+        <button type="button" id="ssExit" class="ss-btn ss-exit">Exit</button>
+      </div>
+    </div>
+    <div class="ss-layout">
+      <div class="ss-main">
+        <div class="flip-clock" aria-label="Flip clock">
+          <div class="flip-card" id="ssHour">
+            <span class="ss-amp" id="ssAmp">AM</span>
+            <div class="flip-top"><span>12</span></div>
+            <div class="flip-bottom"><span>12</span></div>
+            <div class="flip-flap-front"><span>12</span></div>
+            <div class="flip-flap-back"><span>12</span></div>
+          </div>
+          <div class="flip-card" id="ssMin">
+            <div class="flip-top"><span>00</span></div>
+            <div class="flip-bottom"><span>00</span></div>
+            <div class="flip-flap-front"><span>00</span></div>
+            <div class="flip-flap-back"><span>00</span></div>
+          </div>
+        </div>
+        <div class="ss-date" id="ssDate"></div>
+        <div class="ss-player">
+          <div class="ss-now">
+            <div class="ss-art" id="ssArt"></div>
+            <div class="ss-now-copy">
+              <strong id="ssTitle">Nothing playing</strong>
+              <span id="ssArtist">Pick a song from the side panel</span>
+            </div>
+            <span id="ssEq" class="eq-bars" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+          </div>
+          <div class="ss-controls">
+            <button type="button" id="ssPrev" aria-label="Previous song"></button>
+            <button type="button" id="ssPlay" class="ss-play" aria-label="Play"></button>
+            <button type="button" id="ssNext" aria-label="Next song"></button>
+          </div>
+          <div class="ss-progress">
+            <span id="ssTimeCur">0:00</span>
+            <div class="ss-bar"><i id="ssProg"></i></div>
+            <span id="ssTimeDur">0:00</span>
+          </div>
+        </div>
+      </div>
+      <aside class="ss-side" aria-label="Songs">
+        <div class="ss-tabs">
+          <button type="button" data-sstar="queue" class="active">Up next</button>
+          <button type="button" data-sstar="liked">Liked</button>
+          <button type="button" data-sstar="recent">Recent</button>
+        </div>
+        <div class="ss-song-list" id="ssSongList"></div>
+      </aside>
+    </div>
+  </section>
+  <audio id="audio" preload="metadata"></audio>
+  <!-- Cross-platform Download Helper Modal (shown on Web/Android when no MP3 server is attached) -->
+  <div id="downloadModal" class="dl-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dlModalTitle" hidden>
+    <div class="dl-modal">
+      <div class="dl-modal-head">
+        <strong id="dlModalTitle">Download MP3</strong>
+        <button type="button" id="dlModalClose" class="icon-button" aria-label="Close">×</button>
+      </div>
+      <p id="dlModalTrack" class="dl-modal-track"></p>
+      <p class="dl-modal-desc">Full 320 kbps YouTube MP3 conversion runs on the <strong>axvolun Windows app</strong> (using local yt-dlp &amp; FFmpeg). On Web &amp; Android you can connect your PC or open the source directly:</p>
+      <div class="dl-modal-actions">
+        <a href="https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.0.exe" target="_blank" rel="noopener noreferrer" class="primary">Download Windows (.exe)</a>
+        <a id="dlModalOpenYt" href="#" target="_blank" rel="noopener noreferrer" class="ghost-btn">Open on YouTube</a>
+        <button type="button" id="dlModalCopy" class="ghost-btn">Copy link</button>
+      </div>
+      <form id="dlServerForm" class="dl-server-form">
+        <label for="dlModalServer">Or connect your own axvolun PC server URL</label>
+        <div class="search-row">
+          <input id="dlModalServer" type="url" placeholder="http://192.168.1.5:4173" autocomplete="off">
+          <button type="submit">Save &amp; Retry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="app.js"></script><script src="library.js"></script><script src="ui.js"></script><script src="screensaver.js"></script><script src="glide.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "appId": "app.axvolun.mobile",
+  "appName": "axvolun",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "backgroundColor": "#0b1423",
+    "allowMixedContent": true
+  }
+}

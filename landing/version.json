@@ -1,0 +1,10 @@
+{
+  "app": "axvolun",
+  "version": "1.0.0",
+  "title": "axvolun 1.0.0 — Initial Release",
+  "notes": "Sapphire Noir music player with zero-key search and 320 kbps MP3 download, Fliqlo-style matte-black flip clock screensaver with side songs, relaxing endless Glide game, and live update alerts.",
+  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.0.exe",
+  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.0.apk",
+  "minVersion": "1.0.0",
+  "updatedAt": "2026-12-23"
+}
