@@ -79,8 +79,12 @@
       art.classList.remove('has-art');
     }
     const isPlaying = typeof playing !== 'undefined' && playing;
-    $('ssPlay').innerHTML = icon(isPlaying ? 'pause' : 'play');
-    $('ssPlay').setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
+    const ssPlay = $('ssPlay');
+    if (ssPlay && ssPlay.dataset.state !== String(isPlaying)) {
+      ssPlay.dataset.state = String(isPlaying);
+      ssPlay.innerHTML = icon(isPlaying ? 'pause' : 'play');
+      ssPlay.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
+    }
     $('ssEq').classList.toggle('is-paused', !isPlaying);
     $('ssEq').hidden = !t;
     const d = typeof duration === 'function' ? (duration() || 0) : 0;

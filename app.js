@@ -138,10 +138,17 @@ function syncShuffleUi(){
 syncShuffleUi();syncRepeatUi();
 
 function setPlaying(value){
+  const changed=playing!==value;
   playing=value;
   const playHtml=icon(value?'pause':'play'),label=value?'Pause':'Play';
-  $('play').innerHTML=playHtml;$('play').setAttribute('aria-label',label);$('play').title=label;$('play').classList.toggle('active',value);
-  $('floatPlay').innerHTML=playHtml;$('floatPlay').setAttribute('aria-label',label);
+  for(const id of ['play','floatPlay']){
+    const b=$(id);if(!b)continue;
+    if(changed||!b.firstChild)b.innerHTML=playHtml;
+    b.setAttribute('aria-label',label);
+    if(id==='play'){b.title=label;b.classList.toggle('active',value)}
+  }
+  const sb=$('ssPlay');
+  if(sb&&(changed||!sb.firstChild)){sb.innerHTML=playHtml;sb.setAttribute('aria-label',label)}
   $('drawer').classList.toggle('is-paused',!value);
   $('miniPlayer').classList.toggle('is-paused',!value);
   $('dockEq').hidden=index<0;
@@ -169,15 +176,38 @@ function duration(){
   }
   return audio.duration||0;
 }
+let lastYtTime=0,lastYtId='';
 function updateProgress(){
   const d=duration()||0;
-  const t=seekPreviewSec!==null?seekPreviewSec:(currentTime()||0);
+  const rawCur=currentTime()||0;
+  const t=seekPreviewSec!==null?seekPreviewSec:rawCur;
   const p=d>0?Math.min(100,Math.max(0,t/d*100)):0;
   if(seekPreviewSec===null)$('seek').value=p;
   $('elapsed').textContent=format(t);
   $('remaining').textContent='-'+format(Math.max(0,d-t));
   bars.forEach((b,i)=>b.classList.toggle('heard',i/WAVE_COUNT*100<p));
   $('floatProg').style.width=p+'%';
+  // Always reconcile Play/Pause UI & subtitle from real player state (bulletproof even if postMessage event is dropped)
+  if((mode==='youtube'||mode==='youtube-playlist')&&ytReady&&yt&&index>=0){
+    const cur=queue[index];
+    const curId=cur?.videoId||'';
+    if(curId!==lastYtId){lastYtId=curId;lastYtTime=rawCur}
+    const advancing=rawCur>lastYtTime+0.08&&ytMatchesCurrent();
+    if(rawCur!==lastYtTime)lastYtTime=rawCur;
+    const st=yt.getPlayerState?.();
+    if((st===1||advancing)&&!userPaused){
+      clearTimeout(tapTimer);setLoading(false);
+      if(cur&&($('subtitle').textContent==='Loading…'||$('subtitle').textContent==='Press play to start')){
+        $('subtitle').textContent=cur.artist||'Audio';
+      }
+      if(!playing)setPlaying(true);
+    }else if(st===2&&playing){
+      setLoading(false);setPlaying(false);
+    }else if(st===3&&!userPaused&&!playing){
+      setLoading(true);
+    }
+  }
+  if(videoVisible)positionInlineVideo();
   if(timerState&&timerState!=='song'){
     const rem=Math.max(0,(timerState.end-Date.now())/1000);
     const arc=$('timerRingArc');
@@ -234,14 +264,33 @@ function togglePlayPause(){
   if(playing||!audio.paused)pause();
   else start();
 }
+// Position #youtubeHost over #art via fixed coordinates instead of reparenting the iframe (prevents Chrome reload!)
+function positionInlineVideo(){
+  const host=$('youtubeHost'),art=$('art');
+  if(!host||!art)return;
+  const r=art.getBoundingClientRect();
+  if(!videoVisible||r.width<20||r.height<20){
+    host.classList.remove('yt-inline');
+    host.style.cssText='';
+    return;
+  }
+  host.classList.add('yt-inline');
+  host.style.left=Math.round(r.left)+'px';
+  host.style.top=Math.round(r.top)+'px';
+  host.style.width=Math.round(r.width)+'px';
+  host.style.height=Math.round(r.height)+'px';
+}
 function dockYoutubeHost(inline){
-  const ytEl=$('youtube'),host=$('youtubeHost'),art=$('art');
-  if(!ytEl||!host||!art)return;
-  if(inline){art.append(ytEl);art.classList.add('video-on');$('cover').hidden=true;$('note').hidden=true}
-  else{host.append(ytEl);art.classList.remove('video-on')}
+  const art=$('art');
+  if(art)art.classList.toggle('video-on',inline);
+  $('cover').hidden=inline||!queue[index]?.art;
+  $('note').hidden=inline||!!queue[index]?.art;
+  if(inline)positionInlineVideo();
+  else{const host=$('youtubeHost');if(host){host.classList.remove('yt-inline');host.style.cssText=''}}
   $('videoToggle').setAttribute('aria-pressed',String(inline));
   $('videoToggle').classList.toggle('active-toggle',inline);
 }
+window.addEventListener('resize',()=>{if(videoVisible)positionInlineVideo()});
 $('videoToggle').onclick=()=>{
   if(mode!=='youtube'&&mode!=='youtube-playlist')return;
   videoVisible=!videoVisible;dockYoutubeHost(videoVisible);
