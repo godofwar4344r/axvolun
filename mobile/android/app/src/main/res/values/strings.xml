@@ -4,4 +4,5 @@
     <string name="title_activity_main">axvolun</string>
     <string name="package_name">app.axvolun.mobile</string>
     <string name="custom_url_scheme">app.axvolun.mobile</string>
+    <string name="widget_description">axvolun Sapphire Noir music player with Play/Pause, Previous, and Next controls.</string>
 </resources>

@@ -443,7 +443,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Remote / Local Update Alert Checker */
-const APP_VERSION='1.0.3';
+const APP_VERSION='1.0.4';
 const UPDATE_URL_KEY='axvolun-update-url';
 const DISMISS_VER_KEY='axvolun-dismissed-version';
 const DEFAULT_UPDATE_URL='https://axvolun.vercel.app/version.json';
@@ -488,6 +488,13 @@ async function checkForUpdates(manual=false){
     if(statusEl)statusEl.textContent='v'+APP_VERSION+(manual?' · Could not reach update feed':'');
     if(manual)showToast('Could not check updates');
   }
+}
+if($('bgPlaybackToggle')){
+  $('bgPlaybackToggle').checked=window.isBgPlaybackEnabled?window.isBgPlaybackEnabled():true;
+  $('bgPlaybackToggle').onchange=()=>{
+    if(window.setBgPlaybackEnabled)window.setBgPlaybackEnabled($('bgPlaybackToggle').checked);
+    showToast($('bgPlaybackToggle').checked?'Background & notification player ON':'Background player OFF');
+  };
 }
 if($('updateFeedUrl')){
   $('updateFeedUrl').value=getUpdateUrl()===DEFAULT_UPDATE_URL?'':getUpdateUrl();

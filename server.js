@@ -482,7 +482,7 @@ function createAppServer(){
     (async()=>{
       const [ytDlp,ffmpeg]=await Promise.all([checkBin(YTDLP_BIN),checkFfmpeg(FFMPEG_BIN)]);
       res.writeHead(200,{...corsHeaders(req),'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
-      res.end(JSON.stringify({platform:process.platform,ytDlp,ffmpeg,streamReady:ytDlp,mp3Ready:ytDlp&&ffmpeg,lanMode:bindHost==='0.0.0.0',version:'1.0.3'}));
+      res.end(JSON.stringify({platform:process.platform,ytDlp,ffmpeg,streamReady:ytDlp,mp3Ready:ytDlp&&ffmpeg,lanMode:bindHost==='0.0.0.0',version:'1.0.4'}));
     })();return;
   }
   if(req.method==='GET'&&url.pathname==='/spotify-oembed'){

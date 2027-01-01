@@ -173,6 +173,10 @@
             <p>Zero-key in-app search works automatically via the local server (yt-dlp). Add a key only to use the YouTube Data API or expand YouTube playlists into editable saved tracks.</p>
             <label for="spotifyToken">Spotify access token</label><input id="spotifyToken" type="password" autocomplete="off" placeholder="Enter Spotify access token">
             <p>Optional. Enables individual Spotify track imports. Tokens stay in this page session.</p>
+            <label class="toggle-setting" for="bgPlaybackToggle">
+              <span><strong>Background &amp; notification player</strong><small>Keep playing in the background with lock-screen &amp; notification controls. On Android, long-press your home screen → Widgets → <strong>axvolun Player</strong> to add the home screen widget.</small></span>
+              <input id="bgPlaybackToggle" type="checkbox" checked>
+            </label>
             <label for="updateFeedUrl">Update feed URL (version.json)</label><input id="updateFeedUrl" type="url" autocomplete="off" placeholder="https://axvolun.vercel.app/version.json">
             <label for="downloadServerUrl">Companion download server (for Web / Android MP3)</label><input id="downloadServerUrl" type="url" autocomplete="off" placeholder="http://192.168.1.5:4173 (optional)">
             <p id="capStatus">Checking audio engine…</p>
@@ -399,7 +403,7 @@
       <p id="dlModalTrack" class="dl-modal-track"></p>
       <p class="dl-modal-desc">Full 320 kbps YouTube MP3 conversion runs on the <strong>axvolun Windows app</strong> (using local yt-dlp &amp; FFmpeg). On Web &amp; Android you can connect your PC or open the source directly:</p>
       <div class="dl-modal-actions">
-        <a href="https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.3.exe" target="_blank" rel="noopener noreferrer" class="primary">Download Windows (.exe)</a>
+        <a href="https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.4.exe" target="_blank" rel="noopener noreferrer" class="primary">Download Windows (.exe)</a>
         <a id="dlModalOpenYt" href="#" target="_blank" rel="noopener noreferrer" class="ghost-btn">Open on YouTube</a>
         <button type="button" id="dlModalCopy" class="ghost-btn">Copy link</button>
       </div>

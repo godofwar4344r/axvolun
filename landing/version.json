@@ -1,10 +1,10 @@
 {
   "app": "axvolun",
-  "version": "1.0.3",
-  "title": "axvolun 1.0.3",
-  "notes": "Strict original-song matcher & anti-remix/cover/slowed filter for Spotify imports and blocked-song alternates (stops covers like Epic Orchestral Cover or mashups from replacing original tracks), one-click 'Fix matches' button on imported playlists, and guaranteed capability wait before fallback on desktop.",
-  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.3.exe",
-  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.3.apk",
+  "version": "1.0.4",
+  "title": "axvolun 1.0.4 — Mobile Background, Notification & Widget",
+  "notes": "Adds Android background playback option (foreground mediaPlayback service + wake lock), notification bar & lock-screen MediaStyle player with album art and Prev/Play-Pause/Next/Seek controls, and a resizable Sapphire Noir Home Screen music widget (long-press Home Screen → Widgets → axvolun Player).",
+  "windowsUrl": "https://axvolun.vercel.app/downloads/axvolun-Setup-1.0.4.exe",
+  "androidUrl": "https://axvolun.vercel.app/downloads/axvolun-1.0.4.apk",
   "minVersion": "1.0.0",
-  "updatedAt": "2026-12-26"
+  "updatedAt": "2027-01-01"
 }
